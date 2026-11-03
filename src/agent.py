@@ -13,12 +13,30 @@ MAX_STEPS = 5
 OPTIONS = {"num_ctx": 2048, "num_predict": 256}
 DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "docs"
 
-SYSTEM_PROMPT = (
-    "You are a helpful assistant. Answer general-knowledge questions directly. "
-    "Use the calculator tool for arithmetic. Use the search_documents tool for "
-    "questions about the lab, its projects, team, cluster or budget. "
-    "When you have the answer, reply with a short final answer."
-)
+SYSTEM_PROMPTS = {
+    # Prompt used in steps 3-4.
+    "default": (
+        "You are a helpful assistant. Answer general-knowledge questions directly. "
+        "Use the calculator tool for arithmetic. Use the search_documents tool for "
+        "questions about the lab, its projects, team, cluster or budget. "
+        "When you have the answer, reply with a short final answer."
+    ),
+    # Explicit rules against the failure modes seen with llama3.2:3b in step 3.
+    "strong": (
+        "You are a helpful assistant with two tools: calculator and search_documents.\n"
+        "Rules:\n"
+        "1. Do NOT use any tool for simple general-knowledge questions (for example "
+        "geography, dates, common facts). Answer them directly from your own knowledge.\n"
+        "2. Use calculator only for arithmetic. Use search_documents only for questions "
+        "about the lab, its projects, team, cluster, budget or other lab facts.\n"
+        "3. Call only ONE tool per turn, then wait for its result.\n"
+        "4. For multi-step tasks, first call search_documents. After you receive the "
+        "search result, call calculator with an expression built from the exact numbers "
+        "in that search result. Never guess numbers you have not seen.\n"
+        "5. When you have the answer, reply with a short final answer that includes the result."
+    ),
+}
+SYSTEM_PROMPT = SYSTEM_PROMPTS["default"]
 
 
 # ---------------------------------------------------------------- tools
@@ -103,16 +121,29 @@ class AgentResult:
         return self.output_tokens / self.eval_duration_s if self.eval_duration_s else None
 
 
-def run_agent(task: str) -> AgentResult:
+def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
+              think: bool | None = None) -> AgentResult:
+    """Run the agent loop.
+
+    think: for reasoning models such as qwen3, False asks the model not to think.
+    None leaves the model default (and is required for models without thinking).
+
+    With Ollama 0.40.13 and qwen3:4b, think=False alone only moves the reasoning
+    into the answer text, which then fills the 256-token limit before any tool
+    call. Adding Qwen3's "/no_think" switch to the user message makes it call
+    tools, although it still writes a short reasoning preamble.
+    """
+    user_content = task + " /no_think" if think is False else task
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": task},
+        {"role": "system", "content": SYSTEM_PROMPTS[prompt_variant]},
+        {"role": "user", "content": user_content},
     ]
     res = AgentResult()
+    extra = {} if think is None else {"think": think}
 
     for _ in range(MAX_STEPS):
-        resp = ollama.chat(model=MODEL, messages=messages,
-                           tools=list(TOOLS.values()), options=OPTIONS)
+        resp = ollama.chat(model=model, messages=messages,
+                           tools=list(TOOLS.values()), options=OPTIONS, **extra)
         res.steps += 1
         res.input_tokens += resp.prompt_eval_count or 0
         res.output_tokens += resp.eval_count or 0

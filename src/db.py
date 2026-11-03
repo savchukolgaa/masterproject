@@ -54,12 +54,17 @@ CREATE TABLE IF NOT EXISTS runs (
     valid                  INTEGER NOT NULL,
     task_text              TEXT,
     final_answer           TEXT,
-    tool_call_args         TEXT  -- JSON list of {"step", "name", "arguments", "output"}
+    tool_call_args         TEXT,  -- JSON list of {"step", "name", "arguments", "output"}
+    success_strict         INTEGER,  -- answer correct AND tools used as intended
+    prompt_variant         TEXT      -- agent system prompt ("default", "strong")
 );
 """
 
 # Columns added after the first version of the schema: (name, SQL type).
-ADDED_COLUMNS = [("task_text", "TEXT"), ("final_answer", "TEXT"), ("tool_call_args", "TEXT")]
+ADDED_COLUMNS = [
+    ("task_text", "TEXT"), ("final_answer", "TEXT"), ("tool_call_args", "TEXT"),
+    ("success_strict", "INTEGER"), ("prompt_variant", "TEXT"),
+]
 
 RUN_COLUMNS = [
     "experiment_id", "timestamp", "model", "task_type", "prompt_tokens", "num_ctx",
@@ -68,7 +73,7 @@ RUN_COLUMNS = [
     "ram_mean_mb", "ram_peak_mb", "gpu_mean", "gpu_peak", "gpu_mem_mean_mb",
     "gpu_mem_peak_mb", "ollama_cpu_mean", "ollama_ram_peak_mb",
     "background_cpu_percent", "background_ram_free_mb", "valid",
-    "task_text", "final_answer", "tool_call_args",
+    "task_text", "final_answer", "tool_call_args", "success_strict", "prompt_variant",
 ]
 
 
