@@ -53,7 +53,24 @@ python src/compare.py --experiment NAME [--valid-only]  # compare model/prompt c
 python src/model_select.py --model MODEL [--think-off] --experiment NAME  # selection test
 python src/model_select.py --report --experiment NAME
 python src/export.py                             # runs -> results/runs.csv + summary
+python src/collect.py --experiment experiment_1 [--hours 8] [--limit N]  # data collection
 ```
+
+`collect.py` runs granite4.1:3b over a grid of 810 combinations:
+
+- the 30 tasks (10 phrasings per type)
+- × `num_ctx` (1024, 2048, 4096)
+- × max response tokens (128, 256, 512)
+- × prompt length (short, or medium/long with neutral padding text)
+
+It uses temperature 0.7, runs the combinations in shuffled order, and does one request
+at a time.
+
+- **Resume:** re-running with the same experiment name skips combinations that are
+  already saved.
+- **Log:** progress goes to `results/logs/<experiment>.log`.
+- **Stop:** the session ends after `--hours` or when the grid is done.
+- **Sleep:** Windows idle sleep is blocked while it runs.
 
 Two success metrics are stored per agent run:
 

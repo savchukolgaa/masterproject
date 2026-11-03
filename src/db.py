@@ -19,7 +19,10 @@ CREATE TABLE IF NOT EXISTS experiments (
     experiment_id INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT NOT NULL UNIQUE,
     created_at    TEXT NOT NULL,
-    notes         TEXT
+    notes         TEXT,
+    description   TEXT,
+    started_at    TEXT,
+    finished_at   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS runs (
@@ -56,7 +59,12 @@ CREATE TABLE IF NOT EXISTS runs (
     final_answer           TEXT,
     tool_call_args         TEXT,  -- JSON list of {"step", "name", "arguments", "output"}
     success_strict         INTEGER,  -- answer correct AND tools used as intended
-    prompt_variant         TEXT      -- agent system prompt ("default", "strong")
+    prompt_variant         TEXT,     -- agent system prompt ("default", "strong")
+    num_predict            INTEGER,  -- max tokens per response
+    temperature            REAL,
+    prompt_length          TEXT,     -- "short", "medium", "long" (neutral padding)
+    padding_words          INTEGER,  -- words of neutral padding added to the task
+    combo_key              TEXT      -- grid combination id, used to resume collection
 );
 """
 
@@ -64,6 +72,11 @@ CREATE TABLE IF NOT EXISTS runs (
 ADDED_COLUMNS = [
     ("task_text", "TEXT"), ("final_answer", "TEXT"), ("tool_call_args", "TEXT"),
     ("success_strict", "INTEGER"), ("prompt_variant", "TEXT"),
+    ("num_predict", "INTEGER"), ("temperature", "REAL"), ("prompt_length", "TEXT"),
+    ("padding_words", "INTEGER"), ("combo_key", "TEXT"),
+]
+EXPERIMENT_ADDED_COLUMNS = [
+    ("description", "TEXT"), ("started_at", "TEXT"), ("finished_at", "TEXT"),
 ]
 
 RUN_COLUMNS = [
@@ -74,6 +87,7 @@ RUN_COLUMNS = [
     "gpu_mem_peak_mb", "ollama_cpu_mean", "ollama_ram_peak_mb",
     "background_cpu_percent", "background_ram_free_mb", "valid",
     "task_text", "final_answer", "tool_call_args", "success_strict", "prompt_variant",
+    "num_predict", "temperature", "prompt_length", "padding_words", "combo_key",
 ]
 
 
@@ -82,10 +96,12 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
-    existing = {r[1] for r in conn.execute("PRAGMA table_info(runs)")}
-    for name, sql_type in ADDED_COLUMNS:
-        if name not in existing:
-            conn.execute(f"ALTER TABLE runs ADD COLUMN {name} {sql_type}")
+    for table, added in (("runs", ADDED_COLUMNS), ("experiments", EXPERIMENT_ADDED_COLUMNS)):
+        existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, sql_type in added:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_runs_combo ON runs (experiment_id, combo_key)")
     return conn
 
 
