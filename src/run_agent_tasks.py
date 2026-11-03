@@ -30,6 +30,7 @@ from monitor import ResourceMonitor, wait_for_idle
 SAMPLE_INTERVAL = 0.5
 IDLE_CPU_THRESHOLD = 15.0  # %
 IDLE_TIMEOUT = 60.0        # s
+IDLE_RETRIES = 5           # idle waits per task with --require-valid
 
 # (task_type, task, accepted answers, expected tool for b_one_tool)
 TASKS = [
@@ -76,8 +77,17 @@ def tools_as_intended(task_type: str, calls: list[dict], expected: list[str],
 
 
 def run_task(task_type: str, task: str, expected: list[str], expected_tool: str | None,
-             model: str, prompt_variant: str) -> dict:
-    bg_cpu, bg_ram_free, idle = wait_for_idle(IDLE_CPU_THRESHOLD, IDLE_TIMEOUT)
+             model: str, prompt_variant: str, require_valid: bool = False) -> dict | None:
+    """Run one task. With require_valid, retry the idle wait up to IDLE_RETRIES times
+    and return None (task skipped) if the background CPU never drops below threshold."""
+    for attempt in range(IDLE_RETRIES if require_valid else 1):
+        bg_cpu, bg_ram_free, idle = wait_for_idle(IDLE_CPU_THRESHOLD, IDLE_TIMEOUT)
+        if idle:
+            break
+        if require_valid:
+            print(f"  background CPU {bg_cpu:.0f}% after wait {attempt + 1}/{IDLE_RETRIES}")
+    if require_valid and not idle:
+        return None
     cold_start = not model_is_loaded(model, OPTIONS["num_ctx"])
     think = False if model.startswith("qwen3") else None  # see README: thinking disabled
 
@@ -120,11 +130,18 @@ def main() -> None:
     parser.add_argument("--experiment", default="dev", help="experiment name (created if new)")
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--prompt", default="default", choices=sorted(SYSTEM_PROMPTS))
+    parser.add_argument("--require-valid", action="store_true",
+                        help="skip a task instead of running it when the machine is not idle")
     args = parser.parse_args()
 
     rows = []
     for task_type, task, expected, expected_tool in TASKS:
-        row = run_task(task_type, task, expected, expected_tool, args.model, args.prompt)
+        row = run_task(task_type, task, expected, expected_tool, args.model, args.prompt,
+                       args.require_valid)
+        if row is None:
+            print(f"[skipped] {task_type}: background CPU never dropped below "
+                  f"{IDLE_CPU_THRESHOLD:.0f}%")
+            continue
         row["run_id"] = save_run(args.experiment, row)
         rows.append(row)
         calls = [(c["step"], c["name"], c["arguments"]) for c in json.loads(row["tool_call_args"])]

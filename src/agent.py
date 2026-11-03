@@ -114,15 +114,21 @@ class AgentResult:
     output_tokens: int = 0         # sum of eval_count over steps
     load_duration_s: float = 0.0
     eval_duration_s: float = 0.0   # time spent generating output tokens
-    finished: bool = False         # produced a final answer within MAX_STEPS
+    finished: bool = False         # produced a complete final answer within MAX_STEPS
+    truncated: bool = False        # last response stopped at the num_predict limit
 
     @property
     def tokens_per_s(self) -> float | None:
         return self.output_tokens / self.eval_duration_s if self.eval_duration_s else None
 
 
+def strip_thinking(text: str) -> str:
+    """Drop reasoning that some models leak into the answer, ending with </think>."""
+    return text.rsplit("</think>", 1)[-1].strip() if "</think>" in text else text
+
+
 def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
-              think: bool | None = None) -> AgentResult:
+              think: bool | None = None, options: dict | None = None) -> AgentResult:
     """Run the agent loop.
 
     think: for reasoning models such as qwen3, False asks the model not to think.
@@ -140,10 +146,11 @@ def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
     ]
     res = AgentResult()
     extra = {} if think is None else {"think": think}
+    opts = {**OPTIONS, **(options or {})}
 
     for _ in range(MAX_STEPS):
         resp = ollama.chat(model=model, messages=messages,
-                           tools=list(TOOLS.values()), options=OPTIONS, **extra)
+                           tools=list(TOOLS.values()), options=opts, **extra)
         res.steps += 1
         res.input_tokens += resp.prompt_eval_count or 0
         res.output_tokens += resp.eval_count or 0
@@ -152,8 +159,10 @@ def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
         messages.append(resp.message)
 
         if not resp.message.tool_calls:
-            res.answer = resp.message.content or ""
-            res.finished = True
+            res.answer = strip_thinking(resp.message.content or "")
+            # Hitting num_predict means the answer (or a tool call) was cut off.
+            res.truncated = resp.done_reason == "length"
+            res.finished = not res.truncated
             break
 
         for call in resp.message.tool_calls:
