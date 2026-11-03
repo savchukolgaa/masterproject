@@ -57,6 +57,19 @@ def answer_correct(answer: str, expected: list[str]) -> bool:
     return any(e in normalize(answer) for e in expected)
 
 
+def same_number(output: str, expected: list[str]) -> bool:
+    """Calculator output equals one of the expected values (numeric, float-tolerant)."""
+    out = normalize(output)
+    for e in expected:
+        try:
+            if abs(float(out) - float(e)) <= 1e-6 * max(1.0, abs(float(e))):
+                return True
+        except ValueError:
+            if out == e:
+                return True
+    return False
+
+
 def tools_as_intended(task_type: str, calls: list[dict], expected: list[str],
                       expected_tool: str | None) -> bool:
     if task_type == "a_no_tool":
@@ -70,7 +83,7 @@ def tools_as_intended(task_type: str, calls: list[dict], expected: list[str],
         first_search = min(search_steps)
         return any(
             c["name"] == "calculator" and c["step"] > first_search
-            and normalize(c["output"]) in expected
+            and same_number(c["output"], expected)
             for c in calls
         )
     raise ValueError(f"unknown task_type {task_type}")

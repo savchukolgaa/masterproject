@@ -8,7 +8,7 @@ from pathlib import Path
 
 import ollama
 
-MODEL = "llama3.2:3b"
+MODEL = "granite4.1:3b"  # chosen in docs/model_selection.md
 MAX_STEPS = 5
 OPTIONS = {"num_ctx": 2048, "num_predict": 256}
 DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "docs"

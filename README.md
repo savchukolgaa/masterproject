@@ -19,7 +19,9 @@ Collect CPU, memory, GPU, and timing metrics while an LLM-based AI agent runs lo
 
 - **Python 3.10.2**
 - **Ollama 0.40.13**: local LLM runtime
-- **llama3.2:3b**: the language model under test
+- **granite4.1:3b**: the agent model, chosen for the thesis
+  (see [docs/model_selection.md](docs/model_selection.md))
+- **llama3.2:3b**: the baseline model from the early steps
 - **ollama** (Python library): client for the Ollama API
 - **psutil**: system resource monitoring
 - **pandas**: data processing and analysis
@@ -48,6 +50,8 @@ python src/benchmark_test.py --experiment NAME   # single-prompt benchmark
 python src/run_agent_tasks.py --experiment NAME [--model MODEL] [--prompt default|strong]
                                                  # agent on 6 tasks (types a, b, c)
 python src/compare.py --experiment NAME [--valid-only]  # compare model/prompt configs
+python src/model_select.py --model MODEL [--think-off] --experiment NAME  # selection test
+python src/model_select.py --report --experiment NAME
 python src/export.py                             # runs -> results/runs.csv + summary
 ```
 
