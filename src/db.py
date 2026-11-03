@@ -64,7 +64,10 @@ CREATE TABLE IF NOT EXISTS runs (
     temperature            REAL,
     prompt_length          TEXT,     -- "short", "medium", "long" (neutral padding)
     padding_words          INTEGER,  -- words of neutral padding added to the task
-    combo_key              TEXT      -- grid combination id, used to resume collection
+    combo_key              TEXT,     -- grid combination id, used to resume collection
+    background_cpu_corrected REAL,   -- background CPU minus Ollama/project/Claude Code
+    pass_number            INTEGER,  -- collection pass (1 pass = 81 combinations)
+    block_order            TEXT      -- num_ctx block order of that pass, e.g. "2048,1024,4096"
 );
 """
 
@@ -74,6 +77,7 @@ ADDED_COLUMNS = [
     ("success_strict", "INTEGER"), ("prompt_variant", "TEXT"),
     ("num_predict", "INTEGER"), ("temperature", "REAL"), ("prompt_length", "TEXT"),
     ("padding_words", "INTEGER"), ("combo_key", "TEXT"),
+    ("background_cpu_corrected", "REAL"), ("pass_number", "INTEGER"), ("block_order", "TEXT"),
 ]
 EXPERIMENT_ADDED_COLUMNS = [
     ("description", "TEXT"), ("started_at", "TEXT"), ("finished_at", "TEXT"),
@@ -88,6 +92,7 @@ RUN_COLUMNS = [
     "background_cpu_percent", "background_ram_free_mb", "valid",
     "task_text", "final_answer", "tool_call_args", "success_strict", "prompt_variant",
     "num_predict", "temperature", "prompt_length", "padding_words", "combo_key",
+    "background_cpu_corrected", "pass_number", "block_order",
 ]
 
 

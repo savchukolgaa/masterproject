@@ -63,14 +63,56 @@ python src/collect.py --experiment experiment_1 [--hours 8] [--limit N]  # data 
 - × max response tokens (128, 256, 512)
 - × prompt length (short, or medium/long with neutral padding text)
 
-It uses temperature 0.7, runs the combinations in shuffled order, and does one request
-at a time.
+It uses temperature 0.7 and does one request at a time.
 
+- **Passes:** the grid runs in 10 passes. Each pass runs all 81 settings combinations
+  once, with one phrasing per task type. Runs are grouped into one block per `num_ctx`
+  and shuffled inside each block, and the block order is random for each pass. Ollama
+  reloads the model when `num_ctx` changes, so grouping keeps cold starts rare.
+  Each run stores `pass_number` and `block_order`.
+- **Background load:** before each run, the script waits up to 30 s for background CPU
+  to drop below 15 %. Background CPU here means system CPU minus Ollama, this project's
+  Python processes and Claude Code. Both the raw value (`background_cpu_percent`) and
+  the corrected value (`background_cpu_corrected`) are stored. `valid = 1` when the
+  corrected value is below 15 %.
 - **Resume:** re-running with the same experiment name skips combinations that are
   already saved.
-- **Log:** progress goes to `results/logs/<experiment>.log`.
-- **Stop:** the session ends after `--hours` or when the grid is done.
-- **Sleep:** Windows idle sleep is blocked while it runs.
+- **Stop:** a session ends after `--hours`, when the grid is done, or on a stop request.
+  At the end it prints the runs done, the valid count and the runs per task type.
+- **Sleep:** Windows idle sleep is blocked while it runs. Closing the lid still puts
+  the laptop to sleep.
+
+### Overnight collection
+
+Start detached. The process keeps running after the terminal or Claude Code is closed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Experiment experiment_1 -Hours 8
+```
+
+Run the same command the next night to continue where it stopped.
+
+Check progress:
+
+```powershell
+Get-Content results\logs\experiment_1.log -Tail 20 -Wait   # live log (Ctrl+C stops watching only)
+venv\Scripts\python.exe src\collect.py --status --experiment experiment_1
+```
+
+Stop safely. The current run finishes and is saved first, which can take up to about
+2 minutes:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_1
+```
+
+### Cold-start series (run separately, only when needed)
+
+```powershell
+venv\Scripts\python.exe src\cold_start.py --experiment cold_start_1
+```
+
+This runs 10 tasks per `num_ctx` and unloads the model before every run.
 
 Two success metrics are stored per agent run:
 
@@ -84,14 +126,16 @@ For `qwen3:4b`, thinking is turned off with `think=False` plus Qwen3's `/no_thin
 switch in the user message. With Ollama 0.40.13, `think=False` alone does not stop the
 model from using up the 256-token limit on reasoning before it calls a tool.
 
-Before each run the scripts wait up to 60 s for background CPU < 15 %.
-If the threshold is not reached the run still happens but is stored with `valid = 0`.
+Before each run, `benchmark_test.py` and `run_agent_tasks.py` wait up to 60 s for raw
+background CPU < 15 %. If the threshold is not reached, the run still happens but is
+stored with `valid = 0`.
 
 ## Data
 
 Results are stored in SQLite (`results/benchmark.db`, not tracked by git):
 
-- `experiments`: `experiment_id`, `name`, `created_at`, `notes`
+- `experiments`: `experiment_id`, `name`, `created_at`, `description`, `started_at`,
+  `finished_at`, `notes` (one summary line per collection session)
 - `runs`: one row per run (task type, tokens, steps, tool calls, success, timing,
   system/Ollama/GPU resource usage, background load before the run, `valid`)
 

@@ -3,20 +3,33 @@
 Usage:
   python src/collect.py [--experiment experiment_1] [--hours 8] [--limit N]
                         [--description TEXT] [--notes TEXT] [--seed 42]
+  python src/collect.py --status [--experiment experiment_1]
 
-Grid (one run per combination, 810 in total):
-  task: all 10 phrasings of each task type (a, b, c)      -> 30 tasks
-  x num_ctx: 1024, 2048, 4096
-  x max response tokens (num_predict): 128, 256, 512
-  x prompt length: short (no padding), medium (150 words), long (500 words)
-Model granite4.1:3b, temperature 0.7, concurrency 1, order shuffled with a fixed seed.
+Overnight, start it detached with src/start_collection.ps1 and stop it with
+src/stop_collection.ps1 (see README).
 
-Before each run the script waits up to 60 s for background CPU < 15 % and stores
-background_cpu_percent, background_ram_free_mb, cold_start and valid.
+Grid: task type (a, b, c) x num_ctx (1024, 2048, 4096) x max response tokens
+(128, 256, 512) x prompt length (short, medium = 150 words, long = 500 words of
+neutral padding) = 81 combinations.
+
+Order: the collection runs in passes. One pass runs all 81 combinations once, using
+one phrasing per task type (pass p uses phrasing p-1). Ten passes therefore cover all
+10 phrasings (810 runs). Within a pass the runs are grouped into one block per num_ctx.
+Runs are shuffled inside each block and the block order is random for every pass, so
+the model is reloaded (cold start) only when the block changes. Each run stores
+pass_number and block_order.
+
+Model granite4.1:3b, temperature 0.7, concurrency 1.
+
+Before each run the script waits up to 30 s for the corrected background CPU
+(system CPU minus Ollama, this project's Python processes and Claude Code) to drop
+below 15 %. It stores the raw value (background_cpu_percent), the corrected value
+(background_cpu_corrected), free RAM and cold_start. valid = corrected < 15 %.
 
 Restarting with the same experiment name resumes: completed combinations (combo_key)
-are skipped. Progress is logged to results/logs/<experiment>.log. The session stops
-after --hours or when the grid is done. Windows idle sleep is blocked while running.
+are skipped. Progress is logged to results/logs/<experiment>.log. A session stops after
+--hours, when the grid is done, or when results/logs/<experiment>.stop appears (the
+current run finishes first). Windows idle sleep is blocked while running.
 """
 
 import argparse
@@ -24,25 +37,31 @@ import ctypes
 import itertools
 import json
 import logging
+import os
 import random
+import subprocess
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
+import ollama
+import psutil
+
 from agent import MAX_STEPS, MODEL, run_agent
 from db import connect, get_or_create_experiment, insert_run, model_is_loaded, monitor_columns
-from monitor import ResourceMonitor, wait_for_idle
+from monitor import ResourceMonitor, wait_for_idle_corrected
 from run_agent_tasks import answer_correct, tools_as_intended
 from tasks import TASKS
 
 NUM_CTX = [1024, 2048, 4096]
 NUM_PREDICT = [128, 256, 512]
 PADDING_WORDS = {"short": 0, "medium": 150, "long": 500}
+N_PASSES = max(len(p) for p in TASKS.values())  # 10: one pass per phrasing
 TEMPERATURE = 0.7
 CONCURRENCY = 1
 IDLE_CPU_THRESHOLD = 15.0
-IDLE_TIMEOUT = 60.0
+IDLE_TIMEOUT = 30.0
 MAX_CONSECUTIVE_ERRORS = 5
 LOG_DIR = Path(__file__).resolve().parent.parent / "results" / "logs"
 
@@ -74,19 +93,33 @@ def build_prompt(task: str, prompt_length: str) -> tuple[str, int]:
             f"Task: {task}"), n
 
 
-def build_grid(seed: int) -> list[dict]:
-    grid = []
-    for task_type, phrasings in TASKS.items():
-        for idx, (task, expected, tool) in enumerate(phrasings):
-            for ctx, n_pred, length in itertools.product(NUM_CTX, NUM_PREDICT, PADDING_WORDS):
-                grid.append({
-                    "key": f"{task_type}|{idx}|ctx{ctx}|np{n_pred}|{length}",
-                    "task_type": task_type, "task": task, "expected": expected,
-                    "expected_tool": tool, "num_ctx": ctx, "num_predict": n_pred,
-                    "prompt_length": length,
-                })
-    random.Random(seed).shuffle(grid)
-    return grid
+def make_combo(task_type: str, idx: int, num_ctx: int, num_predict: int,
+               prompt_length: str, key: str, **extra) -> dict:
+    task, expected, tool = TASKS[task_type][idx]
+    return {"key": key, "task_type": task_type, "task": task, "expected": expected,
+            "expected_tool": tool, "num_ctx": num_ctx, "num_predict": num_predict,
+            "prompt_length": prompt_length, "pass_number": None, "block_order": None,
+            **extra}
+
+
+def build_schedule(seed: int) -> list[dict]:
+    """All passes in order. Deterministic for a given seed, so resume keeps the order."""
+    schedule = []
+    rng = random.Random(seed)  # one generator for all passes, drawn in a fixed order
+    for p in range(1, N_PASSES + 1):
+        blocks = NUM_CTX[:]
+        rng.shuffle(blocks)
+        block_order = ",".join(map(str, blocks))
+        for ctx in blocks:
+            block = []
+            for task_type, n_pred, length in itertools.product(TASKS, NUM_PREDICT, PADDING_WORDS):
+                idx = (p - 1) % len(TASKS[task_type])
+                key = f"{task_type}|{idx}|ctx{ctx}|np{n_pred}|{length}"
+                block.append(make_combo(task_type, idx, ctx, n_pred, length, key,
+                                        pass_number=p, block_order=block_order))
+            rng.shuffle(block)
+            schedule.extend(block)
+    return schedule
 
 
 # ---------------------------------------------------------------- Windows sleep
@@ -104,8 +137,20 @@ def prevent_sleep(on: bool) -> None:
 
 # ---------------------------------------------------------------- one run
 
+def unload(model: str, timeout: float = 30.0) -> None:
+    """Unload the model from Ollama and wait until it is no longer listed."""
+    subprocess.run(["ollama", "stop", model], capture_output=True, timeout=30)
+    deadline = time.monotonic() + timeout
+    while any(m.model == model for m in ollama.ps().models):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{model} still loaded after {timeout:.0f} s")
+        time.sleep(0.5)
+
+
 def run_combo(c: dict, model: str) -> dict:
-    bg_cpu, bg_ram_free, idle = wait_for_idle(IDLE_CPU_THRESHOLD, IDLE_TIMEOUT)
+    if c.get("unload_first"):  # cold-start series
+        unload(model)
+    bg = wait_for_idle_corrected(IDLE_CPU_THRESHOLD, IDLE_TIMEOUT)
     cold_start = not model_is_loaded(model, c["num_ctx"])
     prompt, padding = build_prompt(c["task"], c["prompt_length"])
     options = {"num_ctx": c["num_ctx"], "num_predict": c["num_predict"],
@@ -127,73 +172,113 @@ def run_combo(c: dict, model: str) -> dict:
         "output_tokens": res.output_tokens, "success": success, "success_strict": strict,
         "total_time_s": total_time, "tokens_per_s": res.tokens_per_s,
         **monitor_columns(mon.summary()),
-        "background_cpu_percent": bg_cpu, "background_ram_free_mb": bg_ram_free,
-        "valid": idle, "task_text": c["task"], "final_answer": res.answer,
+        "background_cpu_percent": bg["raw"], "background_cpu_corrected": bg["corrected"],
+        "background_ram_free_mb": bg["free_mb"], "valid": bg["idle"],
+        "task_text": c["task"], "final_answer": res.answer,
         "tool_call_args": json.dumps(res.tool_call_log, ensure_ascii=False),
         "prompt_variant": "default", "num_predict": c["num_predict"],
         "temperature": TEMPERATURE, "prompt_length": c["prompt_length"],
         "padding_words": padding, "combo_key": c["key"],
+        "pass_number": c["pass_number"], "block_order": c["block_order"],
     }
 
 
-# ---------------------------------------------------------------- main loop
+# ---------------------------------------------------------------- helpers
 
 def setup_logging(experiment: str) -> logging.Logger:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log = logging.getLogger("collect")
+    log = logging.getLogger(f"collect.{experiment}")
     log.setLevel(logging.INFO)
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
-    for handler in (logging.FileHandler(LOG_DIR / f"{experiment}.log", encoding="utf-8"),
-                    logging.StreamHandler()):
+    handlers = [logging.FileHandler(LOG_DIR / f"{experiment}.log", encoding="utf-8")]
+    if sys.stderr is not None:  # pythonw.exe (detached) has no console
+        handlers.append(logging.StreamHandler())
+    for handler in handlers:
         handler.setFormatter(fmt)
         log.addHandler(handler)
     return log
 
 
-def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--experiment", default="experiment_1")
-    p.add_argument("--description", help="stored in experiments.description")
-    p.add_argument("--notes", help="appended to experiments.notes")
-    p.add_argument("--hours", type=float, default=8.0, help="stop after this many hours")
-    p.add_argument("--limit", type=int, help="stop after this many runs in this session")
-    p.add_argument("--seed", type=int, default=42, help="shuffle seed (keep it for resume)")
-    p.add_argument("--model", default=MODEL)
-    args = p.parse_args()
+def experiment_summary(experiment: str) -> str:
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT r.task_type, COUNT(*), SUM(r.valid) FROM runs r
+               JOIN experiments e USING (experiment_id) WHERE e.name = ?
+               GROUP BY r.task_type ORDER BY r.task_type""", (experiment,)).fetchall()
+    total = sum(r[1] for r in rows)
+    valid = sum(r[2] or 0 for r in rows)
+    per_type = ", ".join(f"{t}={n} (valid {v or 0})" for t, n, v in rows) or "none"
+    return f"experiment {experiment}: {total} runs, {valid} valid; per task type: {per_type}"
 
-    log = setup_logging(args.experiment)
-    now = lambda: datetime.now().isoformat(timespec="seconds")  # noqa: E731
+
+def running_pid(experiment: str) -> int | None:
+    pid_file = LOG_DIR / f"{experiment}.pid"
+    try:
+        pid = int(pid_file.read_text())
+    except (OSError, ValueError):
+        return None
+    if psutil.pid_exists(pid):
+        try:
+            if "collect.py" in " ".join(psutil.Process(pid).cmdline()):
+                return pid
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+    return None
+
+
+def now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------- session
+
+def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
+                limit: int | None, description: str | None, notes: str | None) -> None:
+    log = setup_logging(experiment)
+    pid = running_pid(experiment)
+    if pid:
+        log.error(f"already running (pid {pid}); not starting a second session")
+        return
+    pid_file = LOG_DIR / f"{experiment}.pid"
+    stop_file = LOG_DIR / f"{experiment}.stop"
+    pid_file.write_text(str(os.getpid()))
+    if stop_file.exists():
+        stop_file.unlink()
+        log.info("removed a stale stop file from an earlier session")
 
     with connect() as conn:
-        exp_id = get_or_create_experiment(conn, args.experiment)
+        exp_id = get_or_create_experiment(conn, experiment)
         conn.execute("UPDATE experiments SET started_at = COALESCE(started_at, ?) "
                      "WHERE experiment_id = ?", (now(), exp_id))
-        if args.description:
+        if description:
             conn.execute("UPDATE experiments SET description = ? WHERE experiment_id = ?",
-                         (args.description, exp_id))
+                         (description, exp_id))
         done = {r[0] for r in conn.execute(
             "SELECT combo_key FROM runs WHERE experiment_id = ? AND combo_key IS NOT NULL",
             (exp_id,))}
 
-    grid = build_grid(args.seed)
-    todo = [c for c in grid if c["key"] not in done]
-    log.info(f"experiment={args.experiment} model={args.model} grid={len(grid)} "
-             f"done={len(done)} todo={len(todo)} hours={args.hours} limit={args.limit}")
+    todo = [c for c in schedule if c["key"] not in done]
+    log.info(f"start pid={os.getpid()} experiment={experiment} model={model} "
+             f"total={len(schedule)} done={len(schedule) - len(todo)} todo={len(todo)} "
+             f"hours={hours} limit={limit}")
 
-    deadline = time.monotonic() + args.hours * 3600
-    n_ok = errors = 0
+    deadline = time.monotonic() + hours * 3600
+    n_ok = n_valid = errors = 0
     reason = "grid done"
     prevent_sleep(True)
     try:
         for c in todo:
+            if stop_file.exists():
+                reason = "stop requested"
+                break
             if time.monotonic() >= deadline:
                 reason = "time limit"
                 break
-            if args.limit is not None and n_ok >= args.limit:
+            if limit is not None and n_ok >= limit:
                 reason = "run limit"
                 break
             try:
-                row = run_combo(c, args.model)
+                row = run_combo(c, model)
             except Exception as e:  # keep collecting; the combination is retried on resume
                 errors += 1
                 log.error(f"{c['key']}: {type(e).__name__}: {e}")
@@ -206,24 +291,52 @@ def main() -> None:
                 row["experiment_id"] = exp_id
                 run_id = insert_run(conn, row)
             n_ok += 1
-            log.info(f"[{len(done) + n_ok}/{len(grid)}] run {run_id} {c['key']} "
-                     f"strict={int(row['success_strict'])} valid={int(row['valid'])} "
+            n_valid += int(row["valid"])
+            log.info(f"[{len(schedule) - len(todo) + n_ok}/{len(schedule)}] run {run_id} "
+                     f"pass {c['pass_number']} {c['key']} strict={int(row['success_strict'])} "
+                     f"valid={int(row['valid'])} bg={row['background_cpu_corrected']:.0f}%"
+                     f"(raw {row['background_cpu_percent']:.0f}%) "
                      f"cold={int(row['cold_start'])} {row['total_time_s']:.1f}s")
     except KeyboardInterrupt:
         reason = "interrupted"
     finally:
         prevent_sleep(False)
-        complete = len(done) + n_ok >= len(grid)
-        summary = (f"{now()} session: {n_ok} runs, stopped ({reason}), "
-                   f"{len(done) + n_ok}/{len(grid)} done")
-        if args.notes:
-            summary += f"; {args.notes}"
+        stop_file.unlink(missing_ok=True)
+        pid_file.unlink(missing_ok=True)
+        complete = len(schedule) - len(todo) + n_ok >= len(schedule)
+        session = (f"{now()} session: {n_ok} runs ({n_valid} valid), stopped ({reason}), "
+                   f"{len(schedule) - len(todo) + n_ok}/{len(schedule)} done")
+        if notes:
+            session += f"; {notes}"
         with connect() as conn:
             conn.execute(
                 "UPDATE experiments SET notes = COALESCE(notes || char(10), '') || ?, "
                 "finished_at = CASE WHEN ? THEN ? ELSE finished_at END "
-                "WHERE experiment_id = ?", (summary, complete, now(), exp_id))
-        log.info(summary)
+                "WHERE experiment_id = ?", (session, complete, now(), exp_id))
+        log.info(session)
+        log.info(experiment_summary(experiment))
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--experiment", default="experiment_1")
+    p.add_argument("--description", help="stored in experiments.description")
+    p.add_argument("--notes", help="appended to experiments.notes")
+    p.add_argument("--hours", type=float, default=8.0, help="stop after this many hours")
+    p.add_argument("--limit", type=int, help="stop after this many runs in this session")
+    p.add_argument("--seed", type=int, default=42, help="order seed (keep it for resume)")
+    p.add_argument("--model", default=MODEL)
+    p.add_argument("--status", action="store_true", help="print progress and exit")
+    args = p.parse_args()
+
+    schedule = build_schedule(args.seed)
+    if args.status:
+        pid = running_pid(args.experiment)
+        print(f"running: {'yes, pid ' + str(pid) if pid else 'no'}; grid total {len(schedule)}")
+        print(experiment_summary(args.experiment))
+        return
+    run_session(args.experiment, schedule, args.model, args.hours, args.limit,
+                args.description, args.notes)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 import subprocess
 import threading
 import time
+from pathlib import Path
 from statistics import mean
 
 import psutil
@@ -138,6 +139,64 @@ def wait_for_idle(threshold: float = 15.0, timeout: float = 60.0,
         if idle or time.perf_counter() - start >= timeout:
             free_mb = psutil.virtual_memory().available / 2**20
             return cpu, free_mb, idle
+
+
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent).lower()
+
+
+def is_excluded_from_background(proc: psutil.Process) -> bool:
+    """Processes whose CPU is not counted as background load: all Ollama processes,
+    Python processes of this project (its venv or scripts) and Claude Code."""
+    try:
+        name = proc.name().lower()
+        if name.startswith(("ollama", "llama-server", "claude")):
+            return True
+        if name.startswith("python"):
+            exe = (proc.exe() or "").lower()
+            cmd = " ".join(proc.cmdline()).lower()
+            return PROJECT_ROOT in exe or PROJECT_ROOT in cmd
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        pass
+    return False
+
+
+def measure_background(window: float = 2.0) -> tuple[float, float]:
+    """System CPU % over `window` seconds: (raw, corrected), where corrected excludes
+    the CPU of the processes in is_excluded_from_background()."""
+    procs = []
+    for proc in psutil.process_iter():
+        if is_excluded_from_background(proc):
+            try:
+                proc.cpu_percent(interval=None)  # prime
+                procs.append(proc)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+    psutil.cpu_percent(interval=None)
+    time.sleep(window)
+    raw = psutil.cpu_percent(interval=None)
+    excluded = 0.0
+    for proc in procs:
+        try:
+            excluded += proc.cpu_percent(interval=None) / N_CPUS
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+    return raw, max(0.0, raw - excluded)
+
+
+def wait_for_idle_corrected(threshold: float = 15.0, timeout: float = 30.0,
+                            window: float = 2.0) -> dict:
+    """Wait until corrected background CPU < threshold %, for at most timeout seconds.
+
+    Returns raw and corrected background CPU of the last window, free RAM (MB) and
+    whether the threshold was reached (idle).
+    """
+    start = time.perf_counter()
+    while True:
+        raw, corrected = measure_background(window)
+        idle = corrected < threshold
+        if idle or time.perf_counter() - start >= timeout:
+            return {"raw": raw, "corrected": corrected, "idle": idle,
+                    "free_mb": psutil.virtual_memory().available / 2**20}
 
 
 def print_summary(stats: dict) -> None:
