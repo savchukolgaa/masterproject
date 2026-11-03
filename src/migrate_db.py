@@ -10,7 +10,7 @@ recorded without a background-load check. The database file is backed up first.
 import shutil
 import sqlite3
 
-from db import DB_PATH, SCHEMA, get_or_create_experiment, insert_run
+from db import DB_PATH, SCHEMA, connect, get_or_create_experiment, insert_run
 
 LEGACY_BENCH = "legacy_benchmark_runs"
 PILOT_NOTES = "Steps 2-3 pilot runs, recorded before the background-load check. Not valid."
@@ -85,5 +85,38 @@ def migrate() -> None:
     print(f"Migrated {n} rows into experiment 'pilot' (valid=False).")
 
 
+def backfill_pilot_text() -> None:
+    """Fill task_text / final_answer of pilot rows from the pre-migration backup.
+
+    Rows are matched on (timestamp, task_type). Tool-call arguments were never
+    recorded in the pilot, so tool_call_args stays NULL. Only empty fields are filled.
+    """
+    backup = DB_PATH.with_name(DB_PATH.stem + "_pre_migration.db")
+    if not backup.exists():
+        print("No backup found; skipping text backfill.")
+        return
+
+    old = sqlite3.connect(backup)
+    source = [(ts, "benchmark", prompt, None)
+              for ts, prompt in old.execute("SELECT timestamp, prompt FROM runs")]
+    source += old.execute("SELECT timestamp, task_type, task, answer FROM agent_runs").fetchall()
+    old.close()
+
+    with connect() as conn:  # connect() adds the new columns if missing
+        updated = 0
+        for ts, task_type, task, answer in source:
+            cur = conn.execute(
+                """UPDATE runs SET task_text = COALESCE(task_text, ?),
+                                   final_answer = COALESCE(final_answer, ?)
+                   WHERE timestamp = ? AND task_type = ?
+                     AND experiment_id = (SELECT experiment_id FROM experiments WHERE name = 'pilot')
+                     AND (task_text IS NULL OR final_answer IS NULL)""",
+                (task, answer, ts, task_type),
+            )
+            updated += cur.rowcount
+    print(f"Backfilled text for {updated} pilot rows.")
+
+
 if __name__ == "__main__":
     migrate()
+    backfill_pilot_text()

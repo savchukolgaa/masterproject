@@ -91,6 +91,7 @@ class AgentResult:
     steps: int = 0                 # LLM calls
     tool_calls: int = 0
     tools_used: list[str] = field(default_factory=list)
+    tool_call_log: list[dict] = field(default_factory=list)  # step, name, arguments, output
     input_tokens: int = 0          # sum of prompt_eval_count over steps
     output_tokens: int = 0         # sum of eval_count over steps
     load_duration_s: float = 0.0
@@ -133,6 +134,12 @@ def run_agent(task: str) -> AgentResult:
                 output = f"Error: bad arguments: {e}"
             res.tool_calls += 1
             res.tools_used.append(name)
+            res.tool_call_log.append({
+                "step": res.steps,
+                "name": name,
+                "arguments": dict(call.function.arguments),
+                "output": output,
+            })
             messages.append({"role": "tool", "content": output, "tool_name": name})
 
     return res

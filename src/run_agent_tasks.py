@@ -7,6 +7,7 @@ A run is valid only if that threshold was reached.
 """
 
 import argparse
+import json
 import re
 import time
 from datetime import datetime
@@ -69,6 +70,9 @@ def run_task(task_type: str, task: str, expected: list[str]) -> dict:
         "background_cpu_percent": bg_cpu,
         "background_ram_free_mb": bg_ram_free,
         "valid": idle,
+        "task_text": task,
+        "final_answer": res.answer,
+        "tool_call_args": json.dumps(res.tool_call_log, ensure_ascii=False),
     }
 
 

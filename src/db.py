@@ -51,9 +51,15 @@ CREATE TABLE IF NOT EXISTS runs (
     ollama_ram_peak_mb     REAL,
     background_cpu_percent REAL,
     background_ram_free_mb REAL,
-    valid                  INTEGER NOT NULL
+    valid                  INTEGER NOT NULL,
+    task_text              TEXT,
+    final_answer           TEXT,
+    tool_call_args         TEXT  -- JSON list of {"step", "name", "arguments", "output"}
 );
 """
+
+# Columns added after the first version of the schema: (name, SQL type).
+ADDED_COLUMNS = [("task_text", "TEXT"), ("final_answer", "TEXT"), ("tool_call_args", "TEXT")]
 
 RUN_COLUMNS = [
     "experiment_id", "timestamp", "model", "task_type", "prompt_tokens", "num_ctx",
@@ -62,6 +68,7 @@ RUN_COLUMNS = [
     "ram_mean_mb", "ram_peak_mb", "gpu_mean", "gpu_peak", "gpu_mem_mean_mb",
     "gpu_mem_peak_mb", "ollama_cpu_mean", "ollama_ram_peak_mb",
     "background_cpu_percent", "background_ram_free_mb", "valid",
+    "task_text", "final_answer", "tool_call_args",
 ]
 
 
@@ -70,6 +77,10 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    existing = {r[1] for r in conn.execute("PRAGMA table_info(runs)")}
+    for name, sql_type in ADDED_COLUMNS:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE runs ADD COLUMN {name} {sql_type}")
     return conn
 
 

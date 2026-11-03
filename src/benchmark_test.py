@@ -51,6 +51,8 @@ def main() -> None:
         "background_cpu_percent": bg_cpu,
         "background_ram_free_mb": bg_ram_free,
         "valid": idle,
+        "task_text": PROMPT,
+        "final_answer": response.response,
     })
 
     print(f"Run id:           {run_id}")
