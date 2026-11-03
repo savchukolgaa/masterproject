@@ -41,8 +41,23 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-## Quick Benchmark
+## Usage
 
 ```powershell
-python src/benchmark_test.py
+python src/benchmark_test.py --experiment NAME   # single-prompt benchmark
+python src/run_agent_tasks.py --experiment NAME  # agent on 6 tasks (types a, b, c)
+python src/export.py                             # runs -> results/runs.csv + summary
 ```
+
+Before each run the scripts wait up to 60 s for background CPU < 15 %.
+If the threshold is not reached the run still happens but is stored with `valid = 0`.
+
+## Data
+
+Results are stored in SQLite (`results/benchmark.db`, not tracked by git):
+
+- `experiments`: `experiment_id`, `name`, `created_at`, `notes`
+- `runs`: one row per run (task type, tokens, steps, tool calls, success, timing,
+  system/Ollama/GPU resource usage, background load before the run, `valid`)
+
+Runs recorded before the background-load check are in experiment `pilot` with `valid = 0`.

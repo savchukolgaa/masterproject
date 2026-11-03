@@ -124,6 +124,22 @@ class ResourceMonitor:
         return result
 
 
+def wait_for_idle(threshold: float = 15.0, timeout: float = 60.0,
+                  window: float = 2.0) -> tuple[float, float, bool]:
+    """Wait until system CPU drops below threshold %, for at most timeout seconds.
+
+    CPU is measured over consecutive windows of `window` seconds.
+    Returns (last background CPU %, free RAM MB, whether the threshold was reached).
+    """
+    start = time.perf_counter()
+    while True:
+        cpu = psutil.cpu_percent(interval=window)
+        idle = cpu < threshold
+        if idle or time.perf_counter() - start >= timeout:
+            free_mb = psutil.virtual_memory().available / 2**20
+            return cpu, free_mb, idle
+
+
 def print_summary(stats: dict) -> None:
     def fmt(v):
         return "n/a" if v is None else f"{v:.1f}"

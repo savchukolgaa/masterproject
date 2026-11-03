@@ -1,35 +1,121 @@
-"""SQLite storage: one row per run. Tables and new columns are created on demand."""
+"""SQLite storage: experiments and runs.
 
+Set the MASTERPROJECT_DB environment variable to use a different database file
+(e.g. for testing).
+"""
+
+import os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 import ollama
 
-DB_PATH = Path(__file__).resolve().parent.parent / "results" / "benchmark.db"
+DEFAULT_DB = Path(__file__).resolve().parent.parent / "results" / "benchmark.db"
+DB_PATH = Path(os.environ.get("MASTERPROJECT_DB", DEFAULT_DB))
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS experiments (
+    experiment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL UNIQUE,
+    created_at    TEXT NOT NULL,
+    notes         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    run_id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    experiment_id          INTEGER NOT NULL REFERENCES experiments(experiment_id),
+    timestamp              TEXT NOT NULL,
+    model                  TEXT NOT NULL,
+    task_type              TEXT NOT NULL,
+    prompt_tokens          INTEGER,
+    num_ctx                INTEGER,
+    max_steps              INTEGER,
+    concurrent_requests    INTEGER NOT NULL DEFAULT 1,
+    cold_start             INTEGER,
+    steps                  INTEGER,
+    tool_calls             INTEGER,
+    output_tokens          INTEGER,
+    success                INTEGER,
+    total_time_s           REAL,
+    tokens_per_s           REAL,
+    cpu_mean               REAL,
+    cpu_peak               REAL,
+    ram_mean_mb            REAL,
+    ram_peak_mb            REAL,
+    gpu_mean               REAL,
+    gpu_peak               REAL,
+    gpu_mem_mean_mb        REAL,
+    gpu_mem_peak_mb        REAL,
+    ollama_cpu_mean        REAL,
+    ollama_ram_peak_mb     REAL,
+    background_cpu_percent REAL,
+    background_ram_free_mb REAL,
+    valid                  INTEGER NOT NULL
+);
+"""
+
+RUN_COLUMNS = [
+    "experiment_id", "timestamp", "model", "task_type", "prompt_tokens", "num_ctx",
+    "max_steps", "concurrent_requests", "cold_start", "steps", "tool_calls",
+    "output_tokens", "success", "total_time_s", "tokens_per_s", "cpu_mean", "cpu_peak",
+    "ram_mean_mb", "ram_peak_mb", "gpu_mean", "gpu_peak", "gpu_mem_mean_mb",
+    "gpu_mem_peak_mb", "ollama_cpu_mean", "ollama_ram_peak_mb",
+    "background_cpu_percent", "background_ram_free_mb", "valid",
+]
 
 
-def _sql_type(value) -> str:
-    if isinstance(value, (bool, int)):
-        return "INTEGER"
-    if isinstance(value, float):
-        return "REAL"
-    return "TEXT"
-
-
-def save_row(table: str, row: dict) -> int:
-    """Insert row into table, creating the table or missing columns if needed."""
+def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(f"CREATE TABLE IF NOT EXISTS {table} (id INTEGER PRIMARY KEY AUTOINCREMENT)")
-        existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
-        for col, value in row.items():
-            if col not in existing:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {_sql_type(value)}")
-        cols = ", ".join(row)
-        placeholders = ", ".join("?" for _ in row)
-        values = [int(v) if isinstance(v, bool) else v for v in row.values()]
-        cur = conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", values)
-        return cur.lastrowid
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def get_or_create_experiment(conn: sqlite3.Connection, name: str, notes: str | None = None) -> int:
+    row = conn.execute("SELECT experiment_id FROM experiments WHERE name = ?", (name,)).fetchone()
+    if row:
+        return row[0]
+    cur = conn.execute(
+        "INSERT INTO experiments (name, created_at, notes) VALUES (?, ?, ?)",
+        (name, datetime.now().isoformat(timespec="seconds"), notes),
+    )
+    return cur.lastrowid
+
+
+def insert_run(conn: sqlite3.Connection, run: dict) -> int:
+    """Insert one run. Unknown keys are rejected; missing columns are stored as NULL."""
+    unknown = set(run) - set(RUN_COLUMNS)
+    if unknown:
+        raise KeyError(f"unknown run columns: {sorted(unknown)}")
+    values = [run.get(c) for c in RUN_COLUMNS]
+    values = [int(v) if isinstance(v, bool) else v for v in values]
+    placeholders = ", ".join("?" for _ in RUN_COLUMNS)
+    cur = conn.execute(f"INSERT INTO runs ({', '.join(RUN_COLUMNS)}) VALUES ({placeholders})", values)
+    return cur.lastrowid
+
+
+def save_run(experiment: str, run: dict) -> int:
+    with connect() as conn:
+        run = {**run, "experiment_id": get_or_create_experiment(conn, experiment)}
+        return insert_run(conn, run)
+
+
+def monitor_columns(stats: dict) -> dict:
+    """Map ResourceMonitor.summary() keys to runs table columns."""
+    return {
+        "cpu_mean": stats["cpu_percent_mean"],
+        "cpu_peak": stats["cpu_percent_peak"],
+        "ram_mean_mb": stats["ram_mb_mean"],
+        "ram_peak_mb": stats["ram_mb_peak"],
+        "gpu_mean": stats["gpu_util_percent_mean"],
+        "gpu_peak": stats["gpu_util_percent_peak"],
+        "gpu_mem_mean_mb": stats["gpu_mem_mb_mean"],
+        "gpu_mem_peak_mb": stats["gpu_mem_mb_peak"],
+        "ollama_cpu_mean": stats["ollama_cpu_percent_mean"],
+        "ollama_ram_peak_mb": stats["ollama_ram_mb_peak"],
+    }
 
 
 def model_is_loaded(model: str, num_ctx: int | None = None) -> bool:

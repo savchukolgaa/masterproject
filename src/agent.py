@@ -94,7 +94,12 @@ class AgentResult:
     input_tokens: int = 0          # sum of prompt_eval_count over steps
     output_tokens: int = 0         # sum of eval_count over steps
     load_duration_s: float = 0.0
+    eval_duration_s: float = 0.0   # time spent generating output tokens
     finished: bool = False         # produced a final answer within MAX_STEPS
+
+    @property
+    def tokens_per_s(self) -> float | None:
+        return self.output_tokens / self.eval_duration_s if self.eval_duration_s else None
 
 
 def run_agent(task: str) -> AgentResult:
@@ -111,6 +116,7 @@ def run_agent(task: str) -> AgentResult:
         res.input_tokens += resp.prompt_eval_count or 0
         res.output_tokens += resp.eval_count or 0
         res.load_duration_s += (resp.load_duration or 0) / 1e9
+        res.eval_duration_s += (resp.eval_duration or 0) / 1e9
         messages.append(resp.message)
 
         if not resp.message.tool_calls:
