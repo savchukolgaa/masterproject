@@ -2,3 +2,4 @@ ollama
 psutil
 pandas
 openpyxl
+matplotlib
