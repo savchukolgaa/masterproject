@@ -114,6 +114,7 @@ class AgentResult:
     output_tokens: int = 0         # sum of eval_count over steps
     load_duration_s: float = 0.0
     eval_duration_s: float = 0.0   # time spent generating output tokens
+    prompt_eval_duration_s: float = 0.0  # time spent processing prompt tokens
     finished: bool = False         # produced a complete final answer within MAX_STEPS
     truncated: bool = False        # last response stopped at the num_predict limit
 
@@ -156,6 +157,7 @@ def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
         res.output_tokens += resp.eval_count or 0
         res.load_duration_s += (resp.load_duration or 0) / 1e9
         res.eval_duration_s += (resp.eval_duration or 0) / 1e9
+        res.prompt_eval_duration_s += (resp.prompt_eval_duration or 0) / 1e9
         messages.append(resp.message)
 
         if not resp.message.tool_calls:

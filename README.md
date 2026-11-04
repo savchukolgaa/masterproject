@@ -106,6 +106,38 @@ Stop safely. The current run finishes and is saved first, which can take up to a
 powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_1
 ```
 
+### experiment_2 (`collect2.py`)
+
+**Factors:**
+- **Model:** granite4.1:3b, qwen3.5:4b-q4_K_M (thinking off), granite4.1:8b
+- **`concurrent_requests`:** 1, 2, 4
+- **`num_ctx`:** 512, 2048, 8192
+- **Task type:** a, b, c
+- **Prompt length:** short, medium, long
+
+**Fixed settings:** `num_predict` 512, temperature 0.7.
+
+**Groups and rows:** one group sends `concurrent_requests` requests at the same time,
+each with a different phrasing. Each request is stored as its own row, with its own
+time, tokens and Ollama timings. Each row also stores system RAM and Ollama RAM at the
+start of the group.
+
+**Concurrency:** Ollama runs with 1 parallel slot (the default), so concurrent requests
+queue on the server.
+
+**Context size:** qwen3.5 has a minimum context of 2048. `num_ctx_effective` stores the
+context size Ollama actually loaded.
+
+**Order:** passes with random (model, `num_ctx`) blocks. granite4.1:8b runs only in
+every third pass. Default: 6 passes, 1134 groups, 2646 requests.
+
+```powershell
+venv\Scripts\python.exe src\collect2.py --estimate            # run count and time estimate
+powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Hours 8
+venv\Scripts\python.exe src\collect2.py --status --experiment experiment_2
+powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_2
+```
+
 ### Cold-start series (run separately, only when needed)
 
 ```powershell

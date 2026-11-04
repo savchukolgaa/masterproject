@@ -233,7 +233,12 @@ def now() -> str:
 # ---------------------------------------------------------------- session
 
 def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
-                limit: int | None, description: str | None, notes: str | None) -> None:
+                limit: int | None, description: str | None, notes: str | None,
+                runner=None) -> None:
+    """Run the schedule items not yet saved. `runner(item, model)` returns one row
+    (dict) or several rows (list); all rows of one item are saved together.
+    An item may set its own "model". `limit` counts items, not rows."""
+    runner = runner or run_combo
     log = setup_logging(experiment)
     pid = running_pid(experiment)
     if pid:
@@ -263,7 +268,7 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
              f"hours={hours} limit={limit}")
 
     deadline = time.monotonic() + hours * 3600
-    n_ok = n_valid = errors = 0
+    n_ok = n_rows = n_valid = errors = 0
     reason = "grid done"
     prevent_sleep(True)
     try:
@@ -278,7 +283,7 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
                 reason = "run limit"
                 break
             try:
-                row = run_combo(c, model)
+                result = runner(c, c.get("model", model))
             except Exception as e:  # keep collecting; the combination is retried on resume
                 errors += 1
                 log.error(f"{c['key']}: {type(e).__name__}: {e}")
@@ -287,16 +292,21 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
                     break
                 continue
             errors = 0
-            with connect() as conn:
-                row["experiment_id"] = exp_id
-                run_id = insert_run(conn, row)
+            rows = result if isinstance(result, list) else [result]
+            with connect() as conn:  # one transaction: a group is saved completely or not at all
+                run_ids = [insert_run(conn, {**r, "experiment_id": exp_id}) for r in rows]
             n_ok += 1
-            n_valid += int(row["valid"])
-            log.info(f"[{len(schedule) - len(todo) + n_ok}/{len(schedule)}] run {run_id} "
-                     f"pass {c['pass_number']} {c['key']} strict={int(row['success_strict'])} "
+            n_rows += len(rows)
+            n_valid += sum(int(r["valid"]) for r in rows)
+            row = rows[0]
+            strict = "".join(str(int(r["success_strict"])) for r in rows)
+            wall = row.get("group_wall_s") or row["total_time_s"]
+            log.info(f"[{len(schedule) - len(todo) + n_ok}/{len(schedule)}] run {run_ids[0]}"
+                     f"{'-' + str(run_ids[-1]) if len(run_ids) > 1 else ''} "
+                     f"pass {c['pass_number']} {c['key']} strict={strict} "
                      f"valid={int(row['valid'])} bg={row['background_cpu_corrected']:.0f}%"
                      f"(raw {row['background_cpu_percent']:.0f}%) "
-                     f"cold={int(row['cold_start'])} {row['total_time_s']:.1f}s")
+                     f"cold={int(row['cold_start'])} {wall:.1f}s")
     except KeyboardInterrupt:
         reason = "interrupted"
     finally:
@@ -304,7 +314,8 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
         stop_file.unlink(missing_ok=True)
         pid_file.unlink(missing_ok=True)
         complete = len(schedule) - len(todo) + n_ok >= len(schedule)
-        session = (f"{now()} session: {n_ok} runs ({n_valid} valid), stopped ({reason}), "
+        units = f"{n_ok} runs" if n_rows == n_ok else f"{n_ok} groups, {n_rows} rows"
+        session = (f"{now()} session: {units} ({n_valid} valid rows), stopped ({reason}), "
                    f"{len(schedule) - len(todo) + n_ok}/{len(schedule)} done")
         if notes:
             session += f"; {notes}"

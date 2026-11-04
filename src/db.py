@@ -67,7 +67,21 @@ CREATE TABLE IF NOT EXISTS runs (
     combo_key              TEXT,     -- grid combination id, used to resume collection
     background_cpu_corrected REAL,   -- background CPU minus Ollama/project/Claude Code
     pass_number            INTEGER,  -- collection pass (1 pass = 81 combinations)
-    block_order            TEXT      -- num_ctx block order of that pass, e.g. "2048,1024,4096"
+    block_order            TEXT,     -- block order of that pass
+    -- experiment_2: per-request rows inside a group of concurrent requests
+    group_key              TEXT,     -- one group = concurrent_requests requests started together
+    request_index          INTEGER,  -- 0 .. concurrent_requests-1
+    start_offset_s         REAL,     -- request start relative to group start
+    group_wall_s           REAL,     -- wall time of the whole group
+    load_duration_s        REAL,     -- Ollama model load time (sum over steps)
+    prompt_eval_duration_s REAL,     -- Ollama prompt processing time (sum over steps)
+    eval_duration_s        REAL,     -- Ollama generation time (sum over steps)
+    system_ram_start_mb    REAL,     -- system RAM used when the group started
+    ollama_ram_start_mb    REAL,     -- Ollama processes RAM when the group started
+    ollama_cpu_peak        REAL,
+    ollama_ram_mean_mb     REAL,
+    think                  INTEGER,  -- 0 = thinking disabled, NULL = model default
+    num_ctx_effective      INTEGER   -- context size Ollama actually loaded (may exceed num_ctx)
 );
 """
 
@@ -78,6 +92,11 @@ ADDED_COLUMNS = [
     ("num_predict", "INTEGER"), ("temperature", "REAL"), ("prompt_length", "TEXT"),
     ("padding_words", "INTEGER"), ("combo_key", "TEXT"),
     ("background_cpu_corrected", "REAL"), ("pass_number", "INTEGER"), ("block_order", "TEXT"),
+    ("group_key", "TEXT"), ("request_index", "INTEGER"), ("start_offset_s", "REAL"),
+    ("group_wall_s", "REAL"), ("load_duration_s", "REAL"), ("prompt_eval_duration_s", "REAL"),
+    ("eval_duration_s", "REAL"), ("system_ram_start_mb", "REAL"),
+    ("ollama_ram_start_mb", "REAL"), ("ollama_cpu_peak", "REAL"),
+    ("ollama_ram_mean_mb", "REAL"), ("think", "INTEGER"), ("num_ctx_effective", "INTEGER"),
 ]
 EXPERIMENT_ADDED_COLUMNS = [
     ("description", "TEXT"), ("started_at", "TEXT"), ("finished_at", "TEXT"),
@@ -93,6 +112,10 @@ RUN_COLUMNS = [
     "task_text", "final_answer", "tool_call_args", "success_strict", "prompt_variant",
     "num_predict", "temperature", "prompt_length", "padding_words", "combo_key",
     "background_cpu_corrected", "pass_number", "block_order",
+    "group_key", "request_index", "start_offset_s", "group_wall_s", "load_duration_s",
+    "prompt_eval_duration_s", "eval_duration_s", "system_ram_start_mb",
+    "ollama_ram_start_mb", "ollama_cpu_peak", "ollama_ram_mean_mb", "think",
+    "num_ctx_effective",
 ]
 
 
@@ -151,6 +174,8 @@ def monitor_columns(stats: dict) -> dict:
         "gpu_mem_mean_mb": stats["gpu_mem_mb_mean"],
         "gpu_mem_peak_mb": stats["gpu_mem_mb_peak"],
         "ollama_cpu_mean": stats["ollama_cpu_percent_mean"],
+        "ollama_cpu_peak": stats["ollama_cpu_percent_peak"],
+        "ollama_ram_mean_mb": stats["ollama_ram_mb_mean"],
         "ollama_ram_peak_mb": stats["ollama_ram_mb_peak"],
     }
 

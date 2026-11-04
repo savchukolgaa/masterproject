@@ -53,6 +53,18 @@ def is_ollama_process(proc: psutil.Process) -> bool:
     return False
 
 
+def ollama_ram_now() -> float:
+    """Resident memory (MB) of the Ollama server and model runner processes right now."""
+    total = 0.0
+    for proc in psutil.process_iter():
+        if is_ollama_process(proc):
+            try:
+                total += proc.memory_info().rss / 2**20
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+    return total
+
+
 class ResourceMonitor:
     """Context manager that samples resources in a background thread."""
 
