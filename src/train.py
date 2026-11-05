@@ -39,6 +39,7 @@ from sklearn.compose import ColumnTransformer  # noqa: E402
 from sklearn.ensemble import RandomForestRegressor  # noqa: E402
 from sklearn.linear_model import LinearRegression  # noqa: E402
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score  # noqa: E402
+from sklearn.inspection import permutation_importance  # noqa: E402
 from sklearn.model_selection import GridSearchCV, KFold  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 from sklearn.preprocessing import OneHotEncoder, StandardScaler  # noqa: E402
@@ -114,11 +115,14 @@ def make_models(categorical: list[str], numeric: list[str]) -> dict[str, Pipelin
     }
 
 
-def evaluate(pipe: Pipeline, name: str, X: pd.DataFrame, y: pd.Series):
-    """Nested CV. Returns per-fold metrics, out-of-fold predictions and chosen params."""
+def evaluate(pipe: Pipeline, name: str, X: pd.DataFrame, y: pd.Series,
+             importance: bool = False):
+    """Nested CV. Returns per-fold metrics, out-of-fold predictions, chosen params and,
+    if requested, permutation importance per original feature and fold (increase in MAE
+    on the held-out fold when the feature is shuffled)."""
     outer = KFold(OUTER_FOLDS, shuffle=True, random_state=SEED)
     inner = KFold(INNER_FOLDS, shuffle=True, random_state=SEED)
-    folds, params = [], []
+    folds, params, importances = [], [], []
     oof = pd.Series(np.nan, index=y.index)
     for train_idx, test_idx in outer.split(X):
         X_tr, X_te = X.iloc[train_idx], X.iloc[test_idx]
@@ -137,7 +141,47 @@ def evaluate(pipe: Pipeline, name: str, X: pd.DataFrame, y: pd.Series):
         folds.append({"mae": mean_absolute_error(y_te, pred),
                       "rmse": mean_squared_error(y_te, pred) ** 0.5,
                       "r2": r2_score(y_te, pred)})
-    return pd.DataFrame(folds), oof, params
+        if importance:
+            pi = permutation_importance(fitted, X_te, y_te, n_repeats=10, random_state=SEED,
+                                        scoring="neg_mean_absolute_error")
+            importances.append(pd.Series(pi.importances_mean, index=X.columns))
+    imp = pd.DataFrame(importances) if importance else None
+    return pd.DataFrame(folds), oof, params, imp
+
+
+def plot_importance(imps: dict, targets: list[str], models: list[str], path: Path,
+                    title: str) -> None:
+    """Grouped horizontal bars: mean permutation importance over folds, ± std."""
+    colors = {"LinearRegression": "#2a78d6", "RandomForest": "#eb6834", "XGBoost": "#1baf7a"}
+    units = {"total_time_s": "s", "cpu_mean": "% CPU"}
+    fig, axes = plt.subplots(1, len(targets), figsize=(6 * len(targets), 3.6), facecolor=SURFACE,
+                             squeeze=False)
+    for ax, target in zip(axes[0], targets):
+        order = imps[(target, models[-1])].mean().sort_values().index  # sort by last model
+        h = 0.8 / len(models)
+        for k, model in enumerate(models):
+            imp = imps[(target, model)][order]
+            ypos = np.arange(len(order)) + (k - (len(models) - 1) / 2) * h
+            ax.barh(ypos, imp.mean(), height=h * 0.9, xerr=imp.std(), color=colors[model],
+                    label=model, error_kw={"ecolor": INK_2, "elinewidth": 0.8, "capsize": 2})
+        ax.set_yticks(range(len(order)), order)
+        ax.set_facecolor(SURFACE)
+        ax.axvline(0, color=AXIS, linewidth=1)
+        ax.grid(axis="x", color=GRID, linewidth=0.6)
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.spines["left"].set_color(AXIS)
+        ax.spines["bottom"].set_color(AXIS)
+        ax.tick_params(colors=MUTED, labelcolor=INK_2, labelsize=8)
+        ax.set_title(target, color=INK, fontsize=10, loc="left")
+        ax.set_xlabel(f"increase in MAE when shuffled ({units.get(target, '')})",
+                      color=INK_2, fontsize=8)
+    axes[0][-1].legend(frameon=False, fontsize=8, labelcolor=INK_2, loc="lower right")
+    fig.suptitle(title, color=INK, fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, facecolor=SURFACE)
+    plt.close(fig)
 
 
 def plot_predictions(preds: dict, df: pd.DataFrame, targets: list[str], models: list[str],
@@ -185,7 +229,15 @@ def main() -> None:
     p.add_argument("--features", default=",".join(DEFAULT_FEATURES))
     p.add_argument("--metrics-out", type=Path, default=DEFAULT_METRICS)
     p.add_argument("--figure-out", type=Path, default=DEFAULT_FIGURE)
+    p.add_argument("--scenario", default="default", help="label stored in the metrics file")
+    p.add_argument("--append", action="store_true",
+                   help="add to the metrics file (replacing rows of the same scenario + input)")
+    p.add_argument("--importance-out", type=Path,
+                   help="also compute permutation importance and save the plot here")
     args = p.parse_args()
+    for attr in ("input", "metrics_out", "figure_out", "importance_out"):
+        if getattr(args, attr) is not None:
+            setattr(args, attr, getattr(args, attr).resolve())
     targets = args.targets.split(",")
 
     df = pd.read_csv(args.input, encoding="utf-8-sig")
@@ -202,13 +254,16 @@ def main() -> None:
     X = df[features]
 
     warnings.filterwarnings("ignore", category=UserWarning)
-    rows, preds = [], {}
+    rows, preds, imps = [], {}, {}
     for target in targets:
         for name, pipe in make_models(categorical, numeric).items():
-            folds, oof, params = evaluate(pipe, name, X, df[target])
+            folds, oof, params, imp = evaluate(pipe, name, X, df[target],
+                                               importance=args.importance_out is not None)
+            imps[(target, name)] = imp
             best = Counter(params).most_common(1)[0][0] if params else ()
             rows.append({
-                "input": args.input.name, "target": target, "model": name, "n": len(df),
+                "scenario": args.scenario, "input": args.input.name, "target": target,
+                "model": name, "n": len(df),
                 "features": ",".join(features),
                 **{f"{m}_{s}": getattr(folds[m], s)() for m in ("mae", "rmse", "r2")
                    for s in ("mean", "std")},
@@ -218,8 +273,20 @@ def main() -> None:
 
     metrics = pd.DataFrame(rows)
     args.metrics_out.parent.mkdir(parents=True, exist_ok=True)
-    metrics.to_csv(args.metrics_out, index=False, encoding="utf-8-sig")
-    plot_predictions(preds, df, targets, list(make_models([], []).keys()), args.figure_out)
+    saved = metrics
+    if args.append and args.metrics_out.exists():
+        old = pd.read_csv(args.metrics_out, encoding="utf-8-sig")
+        if "scenario" in old.columns:
+            old = old[~((old["scenario"] == args.scenario) & (old["input"] == args.input.name))]
+            saved = pd.concat([old, metrics], ignore_index=True)
+    saved.to_csv(args.metrics_out, index=False, encoding="utf-8-sig")
+    model_names = list(make_models([], []).keys())
+    plot_predictions(preds, df, targets, model_names, args.figure_out)
+    if args.importance_out:
+        plot_importance(imps, targets, model_names, args.importance_out,
+                        f"Permutation importance, scenario '{args.scenario}' "
+                        "(mean ± std over 5 held-out folds)")
+        print(f"Saved {args.importance_out.relative_to(ROOT)}")
 
     show = metrics[["target", "model"]].copy()
     for m in ("mae", "rmse", "r2"):
