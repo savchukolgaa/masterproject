@@ -3,3 +3,5 @@ psutil
 pandas
 openpyxl
 matplotlib
+scikit-learn
+xgboost
