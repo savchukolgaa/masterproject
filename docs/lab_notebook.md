@@ -1,0 +1,99 @@
+# Lab Notebook
+
+An ordered log of the work, by stage. No calendar dates; stages are in the order they
+were done.
+
+## Stage 1. Hardware and software setup
+
+- Laptop: Intel i7-8565U, 16 GB RAM, NVIDIA GTX 1050 Max-Q (2 GB VRAM), Windows 11.
+- Python 3.10.2 in a venv; Ollama 0.40.13 as the local LLM runtime.
+- First benchmark with llama3.2:3b (`src/benchmark_test.py`).
+- Monitoring (`src/monitor.py`): psutil plus nvidia-smi every 0.5 s in a background
+  thread. It records system CPU/RAM, Ollama process CPU/RAM and GPU load/memory, as mean
+  and peak.
+- Storage: SQLite (`results/benchmark.db`) with an `experiments` and a `runs` table.
+- Agent (`src/agent.py`): Ollama tool calling, at most 5 steps. Tools: `calculator` (safe
+  AST evaluation) and `search_documents` (keyword search over local text files).
+- Task types: a (no tool), b (one tool), c (search, then calculator).
+- Background-load control: before each run, wait until background CPU is below 15 %. Runs
+  above it are stored with `valid = 0`. Early runs made before this check are kept in
+  experiment `pilot` with `valid = 0`.
+- **Decision:** two success metrics. `success` means the answer is correct.
+  `success_strict` means correct *and* tools used as intended. **Reason:** small models
+  often guess the answer without using the tool, which `success` alone hides.
+
+## Stage 2. Model selection
+
+- Compared llama3.2:3b, qwen3:4b, qwen3.5:4b-q4_K_M and granite4.1:3b on 30 tasks
+  (10 phrasings per type), using a criterion fixed before the test.
+- qwen3:4b was dropped: on this Ollama version its reasoning leaks into the answer even
+  with thinking turned off.
+- **Decision:** granite4.1:3b (93 % strict success vs 87 % for qwen3.5:4b). **Reason:** it
+  had the highest strict success and is fast. Details in `docs/model_selection.md`.
+
+## Stage 3. experiment_1
+
+- `src/collect.py`: granite4.1:3b over a grid of 810 combinations (30 tasks × num_ctx
+  1024/2048/4096 × num_predict 128/256/512 × prompt length short/medium/long),
+  temperature 0.7.
+- Order: 10 passes. Runs are blocked by num_ctx and shuffled inside blocks, and the block
+  order is random for each pass. **Reason:** few cold starts, and no time drift tied to a
+  single factor.
+- Background CPU is corrected by subtracting Ollama, the project's Python processes and
+  Claude Code from system CPU.
+- Result: **810 / 810 valid runs, about 2.5 h, 27 cold starts.**
+
+## Stage 4. Analysis and ML
+
+**EDA findings** (`src/analyze.py`, figures 1–4):
+- task_type drives time and steps; type c is the slowest.
+- num_predict has no effect: answers are short and never reach the limit.
+- GPU memory depends only on num_ctx.
+- steps and tool_calls are collinear.
+- cpu_mean = 0 in 8 very short runs (< 1.5 s, fewer than 3 samples).
+- System RAM drifts upwards over a session (about 8.3 → 13.1 GB).
+
+**ML** (`src/train.py`):
+- Targets total_time_s and cpu_mean; models linear regression, Random Forest and XGBoost.
+- Validation: nested CV, 5 outer folds with a grid search on 3 inner folds.
+- **Scenario A** (with prompt_tokens):
+  - Time: R² 0.90 (XGBoost), MAE 1.1 s.
+  - CPU: R² 0.50.
+- **Scenario B** (only features known before the run: task_type, prompt_length, num_ctx,
+  cold_start):
+  - Time: R² 0.78, MAE 1.9 s.
+  - CPU: R² 0.14.
+- Permutation importance (B): task_type dominates both targets; cold_start is second
+  for CPU.
+- **Conclusion:** time can be predicted before a run; CPU mostly cannot. Most of the CPU
+  signal in scenario A came from prompt_tokens, which is known only after the run.
+
+## Stage 5. experiment_2 preparation
+
+- `src/collect2.py`: factors are model, concurrent_requests 1/2/4, num_ctx 512/2048/8192,
+  task_type and prompt length. num_predict is 512 and temperature 0.7.
+- Each request in a group is stored as its own row, with Ollama load, prompt and eval
+  timings.
+- Found: qwen3.5 has a minimum context of 2048, so `num_ctx_effective` is recorded. Cold
+  start is taken from Ollama's load_duration instead of a pre-check.
+- **Decision:** keep 1 Ollama parallel slot (requests queue). **Reason:** this is the
+  default configuration and fits 2 GB of VRAM.
+- Dry test done (10 groups, 22 requests). Option A chosen: full run, about 14.5 h.
+
+## Stage 6. Topic change after supervisor feedback
+
+- New working topic: *Evaluating the functional efficiency of small language models for
+  predicting hardware resource consumption (CPU, RAM, GPU) by a local LLM agent*
+  (see `docs/topic_and_plan.md`).
+- Supervisor: SLMs up to 8B are acceptable, models under 1B are not mandatory, and the
+  student chooses the resources.
+- **Decision:** before experiment_2, run a model screening to choose a representative set
+  of 4–5 models (sizes 1–8B, different vendors) instead of one winner. experiment_2 waits
+  for it (issues #4 and #11).
+- **Decision:** add functional-efficiency metrics: success per second, success per GB RAM,
+  and tokens per second per GB (issue #12).
+- Screening candidates: lfm3:1.7b, llama3.2:3b, phi4-mini:3.8b, granite4.1:3b,
+  qwen3.5:4b, granite4.1:8b.
+- Inclusion rule, fixed before the test: fits in 16 GB, strict success >= 30 %, spread
+  across sizes and vendors, at most 5 models.
+- Setup: 30 tasks per model, temperature 0, experiment `model_screening`.
