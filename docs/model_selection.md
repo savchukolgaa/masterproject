@@ -173,11 +173,12 @@ The author reduced the set from the 5 proposed below to 3. The set keeps:
 The screening results of qwen3.5:4b, llama3.2:3b and phi4-mini:3.8b stay in the table
 above. Those three are not used in experiment_2.
 
-**experiment_2 with this set:**
-- **Groups:** 6 passes, 1134 groups, 2646 requests.
-- **granite4.1:8b:** runs in every third pass, so it has a third as many groups as each
-  smaller model (162 vs 486).
-- **Estimated run time:** about 11 h.
+**experiment_2 with this set:** every model gets the same full grid, run as its own
+session, one per night:
+- **Grid:** 6 passes, 486 groups and 1134 requests per model, with the same groups,
+  phrasings and order for each.
+- **Estimated time:** about 3.1 h for granite4.1:3b, 4.8 h for lfm3:1.7b and 8.5 h for
+  granite4.1:8b.
 
 **Dry test (`dry_run_3`, 10 groups, 22 requests):** every model, `num_ctx` and
 concurrency level ran without errors. The model's thinking channel was empty, but its

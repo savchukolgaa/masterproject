@@ -128,15 +128,35 @@ queue on the server.
 
 **Context size:** `num_ctx_effective` stores the context size Ollama actually loaded.
 
-**Order:** passes with random (model, `num_ctx`) blocks. granite4.1:8b runs only in
-every third pass. Default: 6 passes, 1134 groups, 2646 requests, about 11 h.
+**One session per model:** every model gets the same full grid:
+- 6 passes × 81 combinations = 486 groups, or 1134 requests per model.
+- The same groups, phrasings and order for every model.
+
+Within a pass, groups are blocked by `num_ctx`. They are shuffled inside each block, and
+the block order is random for each pass.
+
+**Storage and resume:** all three models are stored in `experiment_2`, told apart by the
+`model` column. Resume works per model.
+
+**Running:** run one model per night. Only one session can run at a time.
+
+| Model | Start file | `-Hours` | Estimate |
+|---|---|---|---|
+| granite4.1:3b | `start_exp2_granite3b.bat` | 4 | ~3.1 h |
+| lfm3:1.7b | `start_exp2_lfm3.bat` | 6 | ~4.8 h |
+| granite4.1:8b | `start_exp2_granite8b.bat` | 11 | ~8.5 h |
+
+`status_exp2.bat` shows progress per model and the last log lines. If a session hits its
+time limit, start the same .bat again and it continues where it stopped.
 
 ```powershell
-venv\Scripts\python.exe src\collect2.py --estimate            # run count and time estimate
-powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Hours 11
+venv\Scripts\python.exe src\collect2.py --estimate            # run count and time estimate per model
+powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Model granite3b -Hours 4
 venv\Scripts\python.exe src\collect2.py --status --experiment experiment_2
 powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_2
 ```
+
+The `-Model` values are `lfm3`, `granite3b` and `granite8b`.
 
 ### Cold-start series (run separately, only when needed)
 

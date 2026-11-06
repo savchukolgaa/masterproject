@@ -8,13 +8,15 @@
 #   powershell -ExecutionPolicy Bypass -File src\start_collection.ps1
 #   powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Experiment experiment_1 -Hours 8
 #   powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Limit 5   # short test
-#   powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2
+#   powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Model granite3b -Hours 4
+#   (or double-click start_exp2_granite3b.bat / start_exp2_lfm3.bat / start_exp2_granite8b.bat)
 
 param(
     [string]$Experiment = "experiment_1",
     [double]$Hours = 8,
     [int]$Limit = 0,
     [string]$Script = "collect.py",
+    [string]$Model = "",     # collect2.py: lfm3, granite3b or granite8b (one session per model)
     [string]$ExtraArgs = ""   # passed through, e.g. "--passes 6" or "--dry 10"
 )
 
@@ -25,6 +27,7 @@ $log = Join-Path $root "results\logs\$Experiment.log"
 
 $cmd = "`"$python`" `"$target`" --experiment $Experiment --hours $Hours"
 if ($Limit -gt 0) { $cmd += " --limit $Limit" }
+if ($Model) { $cmd += " --model $Model" }
 if ($ExtraArgs) { $cmd += " $ExtraArgs" }
 
 $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
@@ -33,6 +36,6 @@ if ($result.ReturnValue -ne 0) {
     Write-Error "Start failed (Win32_Process.Create returned $($result.ReturnValue))"
     exit 1
 }
-Write-Output "Started $Script for '$Experiment' as PID $($result.ProcessId)."
+Write-Output "Started $Script $Model for '$Experiment' as PID $($result.ProcessId)."
 Write-Output "Progress: Get-Content `"$log`" -Tail 20 -Wait"
 Write-Output "Stop:     powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment $Experiment"

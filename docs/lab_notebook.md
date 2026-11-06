@@ -135,3 +135,24 @@ were done.
   slower per request, even though its token rate is about 2× higher.
 - **Estimate:** 1134 groups, 2646 requests, about 11 h, which is more than one 8 h night.
   The collector resumes where it stopped.
+
+## Stage 9. experiment_2: same grid for every model, one session per model
+
+- **Decision:** every model gets the same full grid: 6 passes, 486 groups, 1134 requests.
+  The "8B in every third pass" rule is removed. **Reason:** the models become directly
+  comparable, with the same groups, phrasings and order and a balanced design.
+- **Decision:** each model runs as its own session, one per night, all stored in
+  `experiment_2` and told apart by the `model` column. Resume works per model.
+- Added `--model` to collect2.py and `-Model` to start_collection.ps1, plus the start
+  files `start_exp2_granite3b.bat`, `start_exp2_lfm3.bat`, `start_exp2_granite8b.bat` and
+  `status_exp2.bat`.
+- **Fix:** the "already running" check recognised only `collect.py`, so a running
+  `collect2.py` session was not detected. It now matches both scripts.
+- **Estimate for granite4.1:8b at 1134 requests: about 8.5 h.**
+  - It uses the dry_run_3 ratio of 3.1× granite4.1:3b. That comes from the only
+    like-for-like pair, b_one_tool warm time: 17.5 s vs 5.6 s.
+  - With other ratios the estimate ranges from 7.6 h (screening, 2.7×) to 9.8 h
+    (dry_run_2, 3.6×).
+  - It does not reliably fit an 8 h night, so the session is allowed 11 h. Anything
+    left over resumes the next night.
+- **Other estimates:** granite4.1:3b about 3.1 h, lfm3:1.7b about 4.8 h.

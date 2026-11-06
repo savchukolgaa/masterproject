@@ -1,12 +1,16 @@
 """experiment_2: data collection with more variation (models, concurrency, context).
 
+Every model gets the same full grid and runs as its own session (one per night).
+
 Usage:
   python src/collect2.py --estimate [--passes 6]
-  python src/collect2.py [--experiment experiment_2] [--passes 6] [--hours 8] [--limit N]
-  python src/collect2.py --dry 10 --experiment dry_run_2
+  python src/collect2.py --model granite3b [--experiment experiment_2] [--hours 4] [--limit N]
+  python src/collect2.py --dry 10 --experiment dry_run_N [--model ...]
   python src/collect2.py --status [--experiment experiment_2]
 Detached: powershell -ExecutionPolicy Bypass -File src\\start_collection.ps1
-            -Script collect2.py -Experiment experiment_2 -Hours 8
+            -Script collect2.py -Experiment experiment_2 -Model granite3b -Hours 4
+  or the start_exp2_*.bat files in the project root.
+--model takes an alias (lfm3, granite3b, granite8b) or the full Ollama name.
 
 Factors:
   model: lfm3:1.7b-q4_K_M (think=False), granite4.1:3b, granite4.1:8b
@@ -24,17 +28,19 @@ and prompt length, each with a different phrasing. Every request is stored as it
 row (group_key, request_index, start_offset_s, its own time, tokens and Ollama
 timings). Resource metrics are sampled for the whole group and copied to each row.
 
-Order: passes. A pass runs each model's 81 combinations once. granite4.1:8b runs only
-in every third pass (about one third of the small models' groups). Within a pass the
-groups are blocked by (model, num_ctx). The groups are shuffled inside each block, and
-the block order is random for every pass. Models other than the current one are
-unloaded, so only one model is in memory.
+Order: 6 passes of the 81 combinations (486 groups, 1134 requests per model). Within a
+pass the groups are blocked by num_ctx and shuffled inside each block, and the block
+order is random for every pass. The schedule is the same for every model (same seed,
+groups, phrasings and order), so the runs differ only in the model.
+All models are stored in one experiment (experiment_2), told apart by the model column.
+Resume is per model, because the combo_key includes the model name. Other models are
+unloaded before each group, so only one model is in memory.
 
 Before each group: wait up to 30 s for corrected background CPU < 15 % (valid), then
 record system RAM used and Ollama RAM at the start. cold_start = Ollama reported a
 model load (load_duration > 1 s) for a request in the group.
 Resume, the log file, the stop file, the time limit and sleep blocking work as in
-collect.py.
+collect.py. Only one session per experiment runs at a time.
 """
 
 import argparse
@@ -51,15 +57,15 @@ import psutil
 from agent import MAX_STEPS, run_agent
 from collect import (IDLE_CPU_THRESHOLD, IDLE_TIMEOUT, PADDING_WORDS, build_prompt,
                      experiment_summary, running_pid, run_session, unload)
-from db import monitor_columns
+from db import connect, monitor_columns
 from monitor import ResourceMonitor, ollama_ram_now, wait_for_idle_corrected
 from run_agent_tasks import answer_correct, tools_as_intended
 from tasks import TASKS
 
-MODELS = [  # every = run in passes 1, 1+every, 1+2*every, ...
-    {"model": "lfm3:1.7b-q4_K_M", "think": False, "every": 1},
-    {"model": "granite4.1:3b", "think": None, "every": 1},
-    {"model": "granite4.1:8b", "think": None, "every": 3},
+MODELS = [
+    {"alias": "lfm3", "model": "lfm3:1.7b-q4_K_M", "think": False},
+    {"alias": "granite3b", "model": "granite4.1:3b", "think": None},
+    {"alias": "granite8b", "model": "granite4.1:8b", "think": None},
 ]
 CONCURRENCY = [1, 2, 4]
 NUM_CTX = [512, 2048, 8192]
@@ -69,26 +75,33 @@ DEFAULT_PASSES = 6
 COLD_LOAD_S = 1.0  # a request with Ollama load_duration above this counts as a cold start
 
 # Rough mean time per request (s) for the estimate. granite4.1:3b: experiment_1.
-# granite4.1:8b (~3.6x): ratio from dry_run_2. lfm3:1.7b (~1.65x): warm time per request
-# relative to granite4.1:3b in dry_run_3 (12.1 s vs 7.3 s). lfm3 writes long answers
-# (about 5x the output tokens) at num_predict 512, so it is slower here than in screening.
-EST_REQUEST_S = {"lfm3:1.7b-q4_K_M": 13.6, "granite4.1:3b": 8.2, "granite4.1:8b": 29.5}
+# Others: warm time per request relative to granite4.1:3b in dry_run_3:
+#   lfm3:1.7b ~1.65x (12.1 s vs 7.3 s over all groups; it writes about 5x the output
+#     tokens at num_predict 512, so it is slower here than in the screening).
+#   granite4.1:8b ~3.1x (17.5 s vs 5.6 s; b_one_tool, the only like-for-like pair).
+EST_REQUEST_S = {"lfm3:1.7b-q4_K_M": 13.6, "granite4.1:3b": 8.2, "granite4.1:8b": 25.6}
 EST_GROUP_OVERHEAD_S = 3.0   # background check and bookkeeping per group
-EST_BLOCK_RELOAD_S = 15.0    # model or num_ctx change at the start of a block
+EST_BLOCK_RELOAD_S = 15.0    # num_ctx change at the start of a block
 
 
-def models_in_pass(p: int) -> list[dict]:
-    return [m for m in MODELS if (p - 1) % m["every"] == 0]
+def resolve_model(name: str) -> dict:
+    for m in MODELS:
+        if name in (m["alias"], m["model"]):
+            return m
+    raise SystemExit(f"unknown model {name!r}; use one of "
+                     + ", ".join(f"{m['alias']} ({m['model']})" for m in MODELS))
 
 
-def build_schedule(seed: int, passes: int) -> list[dict]:
+def build_schedule(seed: int, passes: int, m: dict) -> list[dict]:
+    """The full grid for one model. The RNG does not depend on the model, so every
+    model gets the same groups, phrasings and order."""
     rng = random.Random(seed)
     schedule = []
     for p in range(1, passes + 1):
-        blocks = [(m, ctx) for m in models_in_pass(p) for ctx in NUM_CTX]
+        blocks = list(NUM_CTX)
         rng.shuffle(blocks)
-        block_order = ";".join(f"{m['model']}@{ctx}" for m, ctx in blocks)
-        for m, ctx in blocks:
+        block_order = ";".join(f"ctx{ctx}" for ctx in blocks)
+        for ctx in blocks:
             groups = []
             for task_type, conc, length in itertools.product(TASKS, CONCURRENCY, PADDING_WORDS):
                 n = len(TASKS[task_type])
@@ -172,31 +185,39 @@ def run_group(c: dict, model: str) -> list[dict]:
 
 
 def estimate(passes: int) -> None:
-    schedule = build_schedule(42, passes)
-    print(f"Passes: {passes} (granite4.1:8b in passes "
-          f"{[p for p in range(1, passes + 1) if (p - 1) % 3 == 0]})")
+    print(f"Passes: {passes}; same grid for every model; one session per model")
     print(f"{'model':20}{'groups':>8}{'requests':>10}{'est. hours':>12}")
-    total_s = 0.0
     for m in MODELS:
-        groups = [g for g in schedule if g["model"] == m["model"]]
+        groups = build_schedule(42, passes, m)
         requests = sum(g["concurrency"] for g in groups)
         blocks = len({(g["pass_number"], g["num_ctx"]) for g in groups})
         # Ollama has 1 slot, so a group takes about concurrency x request time.
         secs = (requests * EST_REQUEST_S[m["model"]] + len(groups) * EST_GROUP_OVERHEAD_S
                 + blocks * EST_BLOCK_RELOAD_S)
-        total_s += secs
         print(f"{m['model']:20}{len(groups):>8}{requests:>10}{secs / 3600:>12.1f}")
-    print(f"{'total':20}{len(schedule):>8}{sum(g['concurrency'] for g in schedule):>10}"
-          f"{total_s / 3600:>12.1f}")
-    print(f"= about {total_s / 3600 / 8:.1f} nights of 8 h")
+
+
+def status(experiment: str, passes: int) -> None:
+    pid = running_pid(experiment)
+    print(f"running: {'yes, pid ' + str(pid) if pid else 'no'}")
+    with connect() as conn:
+        done = dict(conn.execute(
+            """SELECT r.model, COUNT(DISTINCT r.combo_key) FROM runs r
+               JOIN experiments e USING (experiment_id) WHERE e.name = ? GROUP BY r.model""",
+            (experiment,)).fetchall())
+    for m in MODELS:
+        total = len(build_schedule(42, passes, m))
+        print(f"  {m['alias']:10} {m['model']:18} groups {done.get(m['model'], 0):>4} / {total}")
+    print(experiment_summary(experiment))
 
 
 def dry_sample(schedule: list[dict], n: int) -> list[dict]:
     """n groups that cover every level of every factor, ordered to limit reloads."""
+    models = {g["model"] for g in schedule}
     for seed in range(1000):
         pick = random.Random(seed).sample(schedule, n)
         covered = all(len({g[f] for g in pick}) == len(levels) for f, levels in (
-            ("model", MODELS), ("concurrency", CONCURRENCY), ("num_ctx", NUM_CTX),
+            ("model", models), ("concurrency", CONCURRENCY), ("num_ctx", NUM_CTX),
             ("task_type", TASKS), ("prompt_length", PADDING_WORDS)))
         if covered:
             return sorted(pick, key=lambda g: (g["model"], g["num_ctx"]))
@@ -206,6 +227,7 @@ def dry_sample(schedule: list[dict], n: int) -> list[dict]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--experiment", default="experiment_2")
+    p.add_argument("--model", help="alias (lfm3, granite3b, granite8b) or full Ollama name")
     p.add_argument("--passes", type=int, default=DEFAULT_PASSES)
     p.add_argument("--hours", type=float, default=8.0)
     p.add_argument("--limit", type=int, help="stop after this many groups in this session")
@@ -220,18 +242,24 @@ def main() -> None:
     if args.estimate:
         estimate(args.passes)
         return
-    schedule = build_schedule(args.seed, args.passes)
     if args.status:
-        pid = running_pid(args.experiment)
-        print(f"running: {'yes, pid ' + str(pid) if pid else 'no'}; groups total {len(schedule)}")
-        print(experiment_summary(args.experiment))
+        status(args.experiment, args.passes)
         return
     if args.dry:
-        schedule = dry_sample(schedule, args.dry)
+        specs = [resolve_model(args.model)] if args.model else MODELS
+        pool = [g for s in specs for g in build_schedule(args.seed, args.passes, s)]
+        schedule, model = dry_sample(pool, args.dry), specs[0]["model"]
+    else:
+        if not args.model:
+            raise SystemExit("--model is required (one session per model): "
+                             + ", ".join(m["alias"] for m in MODELS))
+        spec = resolve_model(args.model)
+        schedule, model = build_schedule(args.seed, args.passes, spec), spec["model"]
     description = args.description or (
-        "experiment_2: model x concurrent_requests x num_ctx x task_type x prompt_length, "
-        f"{args.passes} passes, granite4.1:8b in every third pass, num_predict {NUM_PREDICT}")
-    run_session(args.experiment, schedule, MODELS[0]["model"], args.hours, args.limit,
+        "experiment_2: model x concurrent_requests x num_ctx x task_type x prompt_length; "
+        f"same full grid per model ({args.passes} passes), one session per model; "
+        f"num_predict {NUM_PREDICT}; models: " + ", ".join(m["model"] for m in MODELS))
+    run_session(args.experiment, schedule, model, args.hours, args.limit,
                 description, args.notes, runner=run_group)
 
 

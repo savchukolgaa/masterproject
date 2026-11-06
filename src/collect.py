@@ -39,6 +39,7 @@ import json
 import logging
 import os
 import random
+import re
 import subprocess
 import sys
 import time
@@ -219,7 +220,8 @@ def running_pid(experiment: str) -> int | None:
         return None
     if psutil.pid_exists(pid):
         try:
-            if "collect.py" in " ".join(psutil.Process(pid).cmdline()):
+            # matches collect.py and collect2.py
+            if re.search(r"collect\d*\.py", " ".join(psutil.Process(pid).cmdline())):
                 return pid
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
