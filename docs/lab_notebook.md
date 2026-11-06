@@ -121,3 +121,17 @@ were done.
   granite4.1:8b. Details are in `docs/model_selection.md`.
 - The screening ran under heavy background load (all runs `valid = 0`), so its time and
   RAM values are rough.
+
+## Stage 8. Final model set and experiment_2 dry test
+
+- **Decision:** the author reduced the final set to 3 models: lfm3:1.7b, granite4.1:3b and
+  granite4.1:8b. It keeps the 1.7B–8B range and the granite 3B vs 8B same-family
+  comparison. qwen3.5:4b, llama3.2:3b and phi4-mini:3.8b stay in the screening results only.
+- `MODELS` in collect2.py is updated. granite4.1:8b still runs in every third pass.
+- **Dry test** (`dry_run_3`): 10 groups, 22 requests, no errors, all factor levels
+  covered.
+- **Finding:** at `num_predict` 512, lfm3:1.7b writes about 5× as many output tokens as
+  granite4.1:3b and often restates the question first. It is therefore about 1.65×
+  slower per request, even though its token rate is about 2× higher.
+- **Estimate:** 1134 groups, 2646 requests, about 11 h, which is more than one 8 h night.
+  The collector resumes where it stopped.

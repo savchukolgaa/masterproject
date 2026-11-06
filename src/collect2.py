@@ -9,11 +9,12 @@ Detached: powershell -ExecutionPolicy Bypass -File src\\start_collection.ps1
             -Script collect2.py -Experiment experiment_2 -Hours 8
 
 Factors:
-  model: granite4.1:3b, qwen3.5:4b-q4_K_M (think=False + /no_think), granite4.1:8b
+  model: lfm3:1.7b-q4_K_M (think=False), granite4.1:3b, granite4.1:8b
+         (final set from model_screening, see docs/model_selection.md)
   concurrent_requests: 1, 2, 4   (requests started together; Ollama runs 1 slot, so
                                    concurrent requests queue on the server)
-  num_ctx: 512, 2048, 8192   (qwen3.5 has a minimum of 2048: Ollama loads it with 2048
-                              when 512 is requested; num_ctx_effective stores the real value)
+  num_ctx: 512, 2048, 8192   (num_ctx_effective stores the context Ollama actually loaded;
+                              some models, e.g. qwen3.5, have a higher minimum)
   task_type: a, b, c
   prompt_length: short, medium (150 words), long (500 words) of neutral padding
 Fixed: temperature 0.7, num_predict 512 (not a factor), max 5 agent steps.
@@ -56,8 +57,8 @@ from run_agent_tasks import answer_correct, tools_as_intended
 from tasks import TASKS
 
 MODELS = [  # every = run in passes 1, 1+every, 1+2*every, ...
+    {"model": "lfm3:1.7b-q4_K_M", "think": False, "every": 1},
     {"model": "granite4.1:3b", "think": None, "every": 1},
-    {"model": "qwen3.5:4b-q4_K_M", "think": False, "every": 1},
     {"model": "granite4.1:8b", "think": None, "every": 3},
 ]
 CONCURRENCY = [1, 2, 4]
@@ -68,8 +69,10 @@ DEFAULT_PASSES = 6
 COLD_LOAD_S = 1.0  # a request with Ollama load_duration above this counts as a cold start
 
 # Rough mean time per request (s) for the estimate. granite4.1:3b: experiment_1.
-# qwen3.5 (~3x) and granite4.1:8b (~3.6x): ratios from the dry run (dry_run_2).
-EST_REQUEST_S = {"granite4.1:3b": 8.2, "qwen3.5:4b-q4_K_M": 24.6, "granite4.1:8b": 29.5}
+# granite4.1:8b (~3.6x): ratio from dry_run_2. lfm3:1.7b (~1.65x): warm time per request
+# relative to granite4.1:3b in dry_run_3 (12.1 s vs 7.3 s). lfm3 writes long answers
+# (about 5x the output tokens) at num_predict 512, so it is slower here than in screening.
+EST_REQUEST_S = {"lfm3:1.7b-q4_K_M": 13.6, "granite4.1:3b": 8.2, "granite4.1:8b": 29.5}
 EST_GROUP_OVERHEAD_S = 3.0   # background check and bookkeeping per group
 EST_BLOCK_RELOAD_S = 15.0    # model or num_ctx change at the start of a block
 

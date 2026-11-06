@@ -162,6 +162,34 @@ rule. The rule allows at most 5, so one model has to be dropped.
 
 ### Final set for experiment_2
 
+**Final: lfm3:1.7b, granite4.1:3b, granite4.1:8b** (3 models).
+
+The author reduced the set from the 5 proposed below to 3. The set keeps:
+- **Size range:** 1.7B, 3B and 8B, the smallest and the largest size allowed.
+- **A same-family comparison:** granite4.1:3b vs granite4.1:8b.
+- **Two vendors:** Liquid AI and IBM.
+- **A spread of tool-use quality:** 63 %, 83 % and 93 % strict.
+
+The screening results of qwen3.5:4b, llama3.2:3b and phi4-mini:3.8b stay in the table
+above. Those three are not used in experiment_2.
+
+**experiment_2 with this set:**
+- **Groups:** 6 passes, 1134 groups, 2646 requests.
+- **granite4.1:8b:** runs in every third pass, so it has a third as many groups as each
+  smaller model (162 vs 486).
+- **Estimated run time:** about 11 h.
+
+**Dry test (`dry_run_3`, 10 groups, 22 requests):** every model, `num_ctx` and
+concurrency level ran without errors. The model's thinking channel was empty, but its
+answers are long:
+- **lfm3:1.7b output:** about 5× as many tokens as granite4.1:3b (on average 163 vs 33),
+  and it often starts with a restatement of the question ("The user asks: ...").
+- **lfm3:1.7b speed:** with `num_predict` 512, its warm time per request is about 1.65×
+  that of granite4.1:3b, although its token rate is about 2× higher.
+- None of its answers hit the token limit.
+
+#### Earlier proposal (5 models)
+
 **Proposed: lfm3:1.7b, llama3.2:3b, granite4.1:3b, qwen3.5:4b, granite4.1:8b** (5 models, four vendors, 1.7–8B).
 
 **Dropped: phi4-mini:3.8b.** It and llama3.2:3b are the two borderline models (33 % and
@@ -172,7 +200,7 @@ rule. The rule allows at most 5, so one model has to be dropped.
 - **Lowest strict score:** at 33 % it is the lowest of the six, and its answer
   correctness (47 %) is far below the others.
 
-The set keeps:
+That set would have kept:
 - **Size range:** 1.7B, 3B, 4B and 8B.
 - **A same-family comparison:** granite4.1:3b vs granite4.1:8b.
 - **A spread of tool-use quality:** from 37 % to 93 % strict, which is useful for studying

@@ -109,7 +109,8 @@ powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment exp
 ### experiment_2 (`collect2.py`)
 
 **Factors:**
-- **Model:** granite4.1:3b, qwen3.5:4b-q4_K_M (thinking off), granite4.1:8b
+- **Model:** lfm3:1.7b-q4_K_M (thinking off), granite4.1:3b, granite4.1:8b, chosen by
+  the model screening (see [docs/model_selection.md](docs/model_selection.md))
 - **`concurrent_requests`:** 1, 2, 4
 - **`num_ctx`:** 512, 2048, 8192
 - **Task type:** a, b, c
@@ -125,15 +126,14 @@ start of the group.
 **Concurrency:** Ollama runs with 1 parallel slot (the default), so concurrent requests
 queue on the server.
 
-**Context size:** qwen3.5 has a minimum context of 2048. `num_ctx_effective` stores the
-context size Ollama actually loaded.
+**Context size:** `num_ctx_effective` stores the context size Ollama actually loaded.
 
 **Order:** passes with random (model, `num_ctx`) blocks. granite4.1:8b runs only in
-every third pass. Default: 6 passes, 1134 groups, 2646 requests.
+every third pass. Default: 6 passes, 1134 groups, 2646 requests, about 11 h.
 
 ```powershell
 venv\Scripts\python.exe src\collect2.py --estimate            # run count and time estimate
-powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Hours 8
+powershell -ExecutionPolicy Bypass -File src\start_collection.ps1 -Script collect2.py -Experiment experiment_2 -Hours 11
 venv\Scripts\python.exe src\collect2.py --status --experiment experiment_2
 powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_2
 ```
