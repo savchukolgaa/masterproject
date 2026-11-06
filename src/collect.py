@@ -43,6 +43,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -186,12 +187,14 @@ def run_combo(c: dict, model: str) -> dict:
 
 # ---------------------------------------------------------------- helpers
 
-def setup_logging(experiment: str) -> logging.Logger:
+def setup_logging(experiment: str, log_name: str | None = None) -> logging.Logger:
+    """Log to results/logs/<log_name or experiment>.log (and the console if present)."""
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log = logging.getLogger(f"collect.{experiment}")
+    name = log_name or experiment
+    log = logging.getLogger(f"collect.{name}")
     log.setLevel(logging.INFO)
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
-    handlers = [logging.FileHandler(LOG_DIR / f"{experiment}.log", encoding="utf-8")]
+    handlers = [logging.FileHandler(LOG_DIR / f"{name}.log", encoding="utf-8")]
     if sys.stderr is not None:  # pythonw.exe (detached) has no console
         handlers.append(logging.StreamHandler())
     for handler in handlers:
@@ -236,12 +239,17 @@ def now() -> str:
 
 def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
                 limit: int | None, description: str | None, notes: str | None,
-                runner=None) -> None:
+                runner=None, log_name: str | None = None,
+                on_finish=None) -> None:
     """Run the schedule items not yet saved. `runner(item, model)` returns one row
     (dict) or several rows (list); all rows of one item are saved together.
-    An item may set its own "model". `limit` counts items, not rows."""
+    An item may set its own "model". `limit` counts items, not rows.
+    Every row gets a `session_id` (<log name>-<8 hex chars>), new for each session.
+    `log_name` sets the log file (default: the experiment name). `on_finish(log)` is
+    called at the very end of the session (e.g. to write a report into the log)."""
     runner = runner or run_combo
-    log = setup_logging(experiment)
+    log = setup_logging(experiment, log_name)
+    session_id = f"{log_name or experiment}-{uuid.uuid4().hex[:8]}"
     pid = running_pid(experiment)
     if pid:
         log.error(f"already running (pid {pid}); not starting a second session")
@@ -266,6 +274,7 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
 
     todo = [c for c in schedule if c["key"] not in done]
     log.info(f"start pid={os.getpid()} experiment={experiment} model={model} "
+             f"session_id={session_id} "
              f"total={len(schedule)} done={len(schedule) - len(todo)} todo={len(todo)} "
              f"hours={hours} limit={limit}")
 
@@ -296,7 +305,8 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
             errors = 0
             rows = result if isinstance(result, list) else [result]
             with connect() as conn:  # one transaction: a group is saved completely or not at all
-                run_ids = [insert_run(conn, {**r, "experiment_id": exp_id}) for r in rows]
+                run_ids = [insert_run(conn, {**r, "experiment_id": exp_id,
+                                             "session_id": session_id}) for r in rows]
             n_ok += 1
             n_rows += len(rows)
             n_valid += sum(int(r["valid"]) for r in rows)
@@ -317,7 +327,7 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
         pid_file.unlink(missing_ok=True)
         complete = len(schedule) - len(todo) + n_ok >= len(schedule)
         units = f"{n_ok} runs" if n_rows == n_ok else f"{n_ok} groups, {n_rows} rows"
-        session = (f"{now()} session: {units} ({n_valid} valid rows), stopped ({reason}), "
+        session = (f"{now()} session {session_id}: {units} ({n_valid} valid rows), stopped ({reason}), "
                    f"{len(schedule) - len(todo) + n_ok}/{len(schedule)} done")
         if notes:
             session += f"; {notes}"
@@ -328,6 +338,11 @@ def run_session(experiment: str, schedule: list[dict], model: str, hours: float,
                 "WHERE experiment_id = ?", (session, complete, now(), exp_id))
         log.info(session)
         log.info(experiment_summary(experiment))
+        if on_finish is not None:
+            try:
+                on_finish(log)
+            except Exception as e:  # a report failure must not hide the session result
+                log.error(f"end-of-session report failed: {type(e).__name__}: {e}")
 
 
 def main() -> None:

@@ -23,7 +23,8 @@ param(
 $root = Split-Path $PSScriptRoot -Parent
 $python = Join-Path $root "venv\Scripts\pythonw.exe"
 $target = Join-Path $root "src\$Script"
-$log = Join-Path $root "results\logs\$Experiment.log"
+$logName = if ($Model) { "${Experiment}_$Model" } else { $Experiment }   # collect2.py: one log per model
+$log = Join-Path $root "results\logs\$logName.log"
 
 $cmd = "`"$python`" `"$target`" --experiment $Experiment --hours $Hours"
 if ($Limit -gt 0) { $cmd += " --limit $Limit" }

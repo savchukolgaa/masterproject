@@ -39,8 +39,11 @@ unloaded before each group, so only one model is in memory.
 Before each group: wait up to 30 s for corrected background CPU < 15 % (valid), then
 record system RAM used and Ollama RAM at the start. cold_start = Ollama reported a
 model load (load_duration > 1 s) for a request in the group.
-Resume, the log file, the stop file, the time limit and sleep blocking work as in
-collect.py. Only one session per experiment runs at a time.
+Resume, the stop file, the time limit and sleep blocking work as in collect.py. Only one
+session per experiment runs at a time. Each model session logs to
+results/logs/<experiment>_<alias>.log, stamps every row with a new session_id, and at
+the end appends the report of src/report_exp2.py to the log and exports
+results/exports/<experiment>_<alias>.csv.
 """
 
 import argparse
@@ -245,6 +248,7 @@ def main() -> None:
     if args.status:
         status(args.experiment, args.passes)
         return
+    log_name = on_finish = None
     if args.dry:
         specs = [resolve_model(args.model)] if args.model else MODELS
         pool = [g for s in specs for g in build_schedule(args.seed, args.passes, s)]
@@ -255,12 +259,21 @@ def main() -> None:
                              + ", ".join(m["alias"] for m in MODELS))
         spec = resolve_model(args.model)
         schedule, model = build_schedule(args.seed, args.passes, spec), spec["model"]
+        # One log per model: results/logs/<experiment>_<alias>.log. At the end of the
+        # session the per-model report is appended to it and the CSV is exported.
+        log_name = f"{args.experiment}_{spec['alias']}"
+
+        def on_finish(log) -> None:
+            from report_exp2 import report  # imported here: report_exp2 imports collect2
+            for line in report(args.experiment, spec["alias"]):
+                log.info(line)
     description = args.description or (
         "experiment_2: model x concurrent_requests x num_ctx x task_type x prompt_length; "
         f"same full grid per model ({args.passes} passes), one session per model; "
         f"num_predict {NUM_PREDICT}; models: " + ", ".join(m["model"] for m in MODELS))
     run_session(args.experiment, schedule, model, args.hours, args.limit,
-                description, args.notes, runner=run_group)
+                description, args.notes, runner=run_group, log_name=log_name,
+                on_finish=on_finish)
 
 
 if __name__ == "__main__":

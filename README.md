@@ -158,6 +158,16 @@ powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment exp
 
 The `-Model` values are `lfm3`, `granite3b` and `granite8b`.
 
+**Per-session details:**
+- **Log:** each model session writes to `results/logs/experiment_2_<model>.log`.
+- **Session id:** every row is stamped with a new `session_id`.
+- **End-of-session report:** `src/report_exp2.py` runs automatically. It appends a
+  summary to the log (runs done / 1134, valid, per task type and `num_ctx`, background
+  CPU, cold starts, start and end) and exports
+  `results/exports/experiment_2_<model>.csv` without the long text columns.
+
+Run the report by hand: `venv\Scripts\python.exe srceport_exp2.py --model granite8b`.
+
 ### Cold-start series (run separately, only when needed)
 
 ```powershell

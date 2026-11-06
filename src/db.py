@@ -81,7 +81,8 @@ CREATE TABLE IF NOT EXISTS runs (
     ollama_cpu_peak        REAL,
     ollama_ram_mean_mb     REAL,
     think                  INTEGER,  -- 0 = thinking disabled, NULL = model default
-    num_ctx_effective      INTEGER   -- context size Ollama actually loaded (may exceed num_ctx)
+    num_ctx_effective      INTEGER,  -- context size Ollama actually loaded (may exceed num_ctx)
+    session_id             TEXT      -- collection session that wrote the row
 );
 """
 
@@ -97,6 +98,7 @@ ADDED_COLUMNS = [
     ("eval_duration_s", "REAL"), ("system_ram_start_mb", "REAL"),
     ("ollama_ram_start_mb", "REAL"), ("ollama_cpu_peak", "REAL"),
     ("ollama_ram_mean_mb", "REAL"), ("think", "INTEGER"), ("num_ctx_effective", "INTEGER"),
+    ("session_id", "TEXT"),
 ]
 EXPERIMENT_ADDED_COLUMNS = [
     ("description", "TEXT"), ("started_at", "TEXT"), ("finished_at", "TEXT"),
@@ -115,7 +117,7 @@ RUN_COLUMNS = [
     "group_key", "request_index", "start_offset_s", "group_wall_s", "load_duration_s",
     "prompt_eval_duration_s", "eval_duration_s", "system_ram_start_mb",
     "ollama_ram_start_mb", "ollama_cpu_peak", "ollama_ram_mean_mb", "think",
-    "num_ctx_effective",
+    "num_ctx_effective", "session_id",
 ]
 
 
