@@ -138,9 +138,12 @@ def run_agent(task: str, model: str = MODEL, prompt_variant: str = "default",
     With Ollama 0.40.13 and qwen3:4b, think=False alone only moves the reasoning
     into the answer text, which then fills the 256-token limit before any tool
     call. Adding Qwen3's "/no_think" switch to the user message makes it call
-    tools, although it still writes a short reasoning preamble.
+    tools, although it still writes a short reasoning preamble. The switch is
+    Qwen-specific, so it is added only for qwen models; other models get think=False
+    through the API alone.
     """
-    user_content = task + " /no_think" if think is False else task
+    qwen_switch = think is False and model.startswith("qwen")
+    user_content = task + " /no_think" if qwen_switch else task
     messages = [
         {"role": "system", "content": SYSTEM_PROMPTS[prompt_variant]},
         {"role": "user", "content": user_content},

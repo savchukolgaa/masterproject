@@ -67,8 +67,8 @@ it consumes.
 | 2 | Model selection (single model for experiment_1) | done |
 | 3 | experiment_1: data collection with granite4.1:3b | done |
 | 4 | Analysis and first ML models (scenarios A/B) | done |
-| 5 | Model screening: choose 4–5 SLMs | next |
-| 6 | experiment_2: several models and wider factors | waiting for stage 5 |
+| 5 | Model screening: choose 4–5 SLMs | done |
+| 6 | experiment_2: several models and wider factors | next |
 | 7 | ML on the full data, efficiency metrics, SHAP | planned |
 | 8 | Thesis text, chapters 1–5 | planned |
 | 9 | Polish: README, figures, repository | planned |

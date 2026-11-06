@@ -97,3 +97,27 @@ were done.
 - Inclusion rule, fixed before the test: fits in 16 GB, strict success >= 30 %, spread
   across sizes and vendors, at most 5 models.
 - Setup: 30 tasks per model, temperature 0, experiment `model_screening`.
+
+## Stage 7. Model screening
+
+- Pulled lfm3:1.7b and phi4-mini:3.8b.
+- A probe showed that lfm3's thinking can be turned off (`think=False` gives an empty
+  thinking channel), so llama3.2:1b was not needed.
+- Qwen's `/no_think` text switch is now added only for qwen models.
+- Results (strict overall):
+  - granite4.1:3b: 93 %
+  - qwen3.5:4b: 87 %
+  - granite4.1:8b: 83 %
+  - lfm3:1.7b: 63 %
+  - llama3.2:3b: 37 %
+  - phi4-mini:3.8b: 33 %
+- All six pass the rule, so one had to be dropped.
+- **Decision:** drop phi4-mini:3.8b. **Reasons:**
+  - It never completed a tool call: it writes the call as text, and Ollama does not parse
+    that format.
+  - It has the lowest score.
+  - Its size is covered by qwen3.5:4b.
+- Final set for experiment_2: lfm3:1.7b, llama3.2:3b, granite4.1:3b, qwen3.5:4b and
+  granite4.1:8b. Details are in `docs/model_selection.md`.
+- The screening ran under heavy background load (all runs `valid = 0`), so its time and
+  RAM values are rough.

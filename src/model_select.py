@@ -1,7 +1,7 @@
 """Model selection test: tool-calling behaviour of candidate models.
 
 Usage: python src/model_select.py --model MODEL [--think-off] [--experiment model_select]
-       python src/model_select.py --report
+       python src/model_select.py --report [--screening] [--experiment model_screening]
 
 Setup (fixed in advance):
   - temperature 0, num_ctx 2048, 256 tokens per response, max 5 steps, default prompt
@@ -33,6 +33,10 @@ RUNS_PER_TYPE = 10
 SELECT_OPTIONS = {"temperature": 0}
 MIN_STRICT_PER_TYPE = 0.5
 MAX_AVG_TIME_S = 30.0
+# Screening for experiment_2 (model_screening): include every model that fits in memory
+# and has overall strict success >= 30 %; then keep size/vendor spread, max 5 models.
+SCREEN_MIN_STRICT = 0.30
+SCREEN_RAM_LIMIT_MB = 16 * 1024
 
 
 
@@ -87,7 +91,7 @@ def run_model(model: str, think: bool | None, experiment: str, limit: int | None
               f"tools={row['tool_calls']} {row['total_time_s']:.1f}s")
 
 
-def report(experiment: str) -> None:
+def report(experiment: str, screening: bool = False) -> None:
     with connect() as conn:
         df = pd.read_sql(
             "SELECT r.* FROM runs r JOIN experiments e USING (experiment_id) WHERE e.name = ?",
@@ -110,11 +114,19 @@ def report(experiment: str) -> None:
     table = (per_type * 100).round(0).add_prefix("strict%_").join(summary)
     table["strict"] = (table["strict"] * 100).round(0)
     table["success"] = (table["success"] * 100).round(0)
-    table["passes"] = (
-        (per_type.min(axis=1) >= MIN_STRICT_PER_TYPE)
-        & (summary["time_s"] < MAX_AVG_TIME_S)
-        & (summary["runs"] >= 3 * RUNS_PER_TYPE)
-    )
+    if screening:
+        # Screening rule (fixed in advance): fits in 16 GB RAM and overall strict >= 30 %.
+        table["passes"] = (
+            (summary["strict"] >= SCREEN_MIN_STRICT)
+            & (summary["ollama_ram_peak_mb"] < SCREEN_RAM_LIMIT_MB)
+            & (summary["runs"] >= 3 * RUNS_PER_TYPE)
+        )
+    else:
+        table["passes"] = (
+            (per_type.min(axis=1) >= MIN_STRICT_PER_TYPE)
+            & (summary["time_s"] < MAX_AVG_TIME_S)
+            & (summary["runs"] >= 3 * RUNS_PER_TYPE)
+        )
     print(table.round(1).to_string())
 
 
@@ -125,9 +137,11 @@ def main() -> None:
     p.add_argument("--experiment", default=EXPERIMENT)
     p.add_argument("--limit", type=int, help="run only the first N scheduled tasks (probe)")
     p.add_argument("--report", action="store_true")
+    p.add_argument("--screening", action="store_true",
+                   help="with --report: apply the screening rule (strict >= 30 %%, fits 16 GB)")
     args = p.parse_args()
     if args.report:
-        report(args.experiment)
+        report(args.experiment, args.screening)
     else:
         run_model(args.model, False if args.think_off else None, args.experiment, args.limit)
 

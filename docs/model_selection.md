@@ -103,6 +103,92 @@ search it sometimes skips the calculator. Its answers stay correct when it does.
 
 The medium (7-8B) model was not evaluated, because a small model passed the criterion.
 
+## Screening for experiment_2 (`model_screening`)
+
+After the topic changed to the functional efficiency of small language models, a second
+test chose a **set** of models for experiment_2 instead of one winner.
+
+**Candidates:** 4-bit (Q4_K_M), tool-calling, thinking off. The 1.7–8B models come from
+five vendors.
+
+**Setup:** the same as v2, so 30 distinct tasks per model (10 per type), temperature 0,
+`num_ctx` 2048, 256 tokens per response and at most 5 steps. Other models were unloaded
+before each model's runs (`ollama stop`), so the Ollama RAM peak covers one model only.
+
+- **Thinking:** for lfm3 and qwen3.5, thinking is turned off with `think=False`. Qwen's
+  `/no_think` switch is now added only for qwen models.
+- **lfm3 check:** a probe confirmed that with `think=False`, lfm3 returns an empty thinking
+  channel and no `<think>` tags. llama3.2:1b was therefore not needed as a fallback.
+
+**Inclusion rule (fixed before the test):**
+1. The model fits in 16 GB RAM.
+2. Its overall strict success is at least 30 %.
+
+From the models that pass, keep a spread across sizes and vendors, with at most 5 models.
+
+### Results
+
+| Model | Vendor | Size | Strict a | Strict b | Strict c | Strict overall | Answer correct | Avg time (s) | Tok/s | Ollama RAM peak (MB) | Rule |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| lfm3:1.7b-q4_K_M | Liquid AI | 1.7B | 60 % | 100 % | 30 % | 63 % | 97 % | 6.6 | 17.4 | 1321 | pass |
+| llama3.2:3b | Meta | 3B | 10 % | 100 % | 0 % | 37 % | 87 % | 9.6 | 7.7 | 3216 | pass |
+| granite4.1:3b | IBM | 3B | 100 % | 100 % | 80 % | **93 %** | 100 % | 10.0 | 6.6 | 2293 | pass |
+| phi4-mini:3.8b-q4_K_M | Microsoft | 3.8B | 100 % | 0 % | 0 % | 33 % | 47 % | 14.7 | 6.3 | 3201 | pass (borderline) |
+| qwen3.5:4b-q4_K_M | Alibaba | 4B | 100 % | 100 % | 60 % | 87 % | 97 % | 21.6 | 3.9 | 4071 | pass |
+| granite4.1:8b | IBM | 8B | 60 % | 100 % | 90 % | 83 % | 100 % | 27.4 | 2.5 | 4958 | pass |
+
+All six models fit in memory and reach at least 30 % strict success, so all six pass the
+rule. The rule allows at most 5, so one model has to be dropped.
+
+### Failure patterns
+
+- **phi4-mini:3.8b:** it made **no executed tool call** in 30 runs. It writes the call
+  as JSON text in the answer, and Ollama 0.40.13 does not parse that format into a tool
+  call. Its 33 % comes only from type a. On type b it sometimes did the arithmetic itself.
+- **llama3.2:3b:**
+  - **Type a:** it calls a tool on almost every simple question.
+  - **Type c:** it sends the search and the calculator call in the same step, so the
+    calculation is made up before the search result is available.
+- **lfm3:1.7b:**
+  - **Type c:** it searches, often twice, and then does the arithmetic itself.
+  - **Type a:** it sometimes searches the documents for general-knowledge questions. In
+    one run it looped on searches until the 5-step limit.
+- **granite4.1:8b:**
+  - **Type a:** it calls a tool on 4 of 10 simple questions, more often than
+    granite4.1:3b.
+  - **Type c:** 9 of 10 correct.
+- **qwen3.5:4b and granite4.1:3b:** the same type c failures as in v2. They skip the
+  calculator, and in one qwen3.5 run there was a kW→W error.
+
+### Final set for experiment_2
+
+**Proposed: lfm3:1.7b, llama3.2:3b, granite4.1:3b, qwen3.5:4b, granite4.1:8b** (5 models, four vendors, 1.7–8B).
+
+**Dropped: phi4-mini:3.8b.** It and llama3.2:3b are the two borderline models (33 % and
+37 %), and phi4-mini was dropped for three reasons:
+- **No working agent loop:** it never completed a tool call, so on type b and c tasks
+  its runs end after one step. Those resource measurements would not describe an agent.
+- **Its size is covered:** qwen3.5:4b, also about 4B, is in the set.
+- **Lowest strict score:** at 33 % it is the lowest of the six, and its answer
+  correctness (47 %) is far below the others.
+
+The set keeps:
+- **Size range:** 1.7B, 3B, 4B and 8B.
+- **A same-family comparison:** granite4.1:3b vs granite4.1:8b.
+- **A spread of tool-use quality:** from 37 % to 93 % strict, which is useful for studying
+  functional efficiency.
+
+### Screening limitations
+
+- **Heavy background load:** raw background CPU before the runs averaged 57–81 %. That
+  includes the agent's own processes, since the test did not wait for an idle machine. All
+  runs are `valid = 0`, so time, tokens/s and RAM are rough values for comparing models,
+  not measurements. experiment_2 measures them properly.
+- **One run per task:** 30 tasks with one run each at temperature 0, so one task is 10
+  percentage points of a type score.
+- **phi4-mini's result partly reflects the setup:** Ollama's parser for this model's tool
+  format may be the cause, not the model alone.
+
 ## Limitations
 
 - **Few tasks.** v1 had only 12 distinct tasks, and v2 has 30. One task is 10
