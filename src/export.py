@@ -9,7 +9,8 @@ Writes:
   results/exports/all_experiments.xlsx        one sheet per experiment
 
 CSV files are UTF-8 with BOM (opens correctly in Excel) and comma-separated. Line
-breaks inside text are replaced by spaces. A file that is open in another program
+breaks inside text are replaced by spaces, and "|" in the key columns (combo_key,
+group_key) is replaced by "_". A file that is open in another program
 (locked) is skipped with a warning.
 """
 
@@ -24,6 +25,7 @@ from db import RUN_COLUMNS, connect
 
 EXPORT_DIR = Path(__file__).resolve().parent.parent / "results" / "exports"
 LONG_TEXT_COLUMNS = ["task_text", "final_answer", "tool_call_args"]
+KEY_COLUMNS = ["combo_key", "group_key"]  # "|"-separated ids in the database
 EXCEL_CELL_LIMIT = 32767
 
 
@@ -48,9 +50,19 @@ def safe_name(name: str) -> str:
     return re.sub(r"[^\w.-]+", "_", name)
 
 
+def excel_friendly(df: pd.DataFrame) -> pd.DataFrame:
+    """Key columns use "_" instead of "|" (the database keeps "|")."""
+    df = df.copy()
+    for col in KEY_COLUMNS:
+        if col in df.columns:
+            df[col] = df[col].map(lambda v: v.replace("|", "_") if isinstance(v, str) else v)
+    return df
+
+
 def write_csv(df: pd.DataFrame, path: Path) -> bool:
+    """UTF-8 with BOM, comma-separated, with Excel-friendly key columns."""
     try:
-        df.to_csv(path, index=False, sep=",", encoding="utf-8-sig")
+        excel_friendly(df).to_csv(path, index=False, sep=",", encoding="utf-8-sig")
         return True
     except PermissionError:
         print(f"WARNING: {path.name} is open in another program, skipped")
