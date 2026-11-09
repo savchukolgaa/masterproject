@@ -166,7 +166,16 @@ The `-Model` values are `lfm3`, `granite3b` and `granite8b`.
   CPU, cold starts, start and end) and exports
   `results/exports/experiment_2_<model>.csv` without the long text columns.
 
-Run the report by hand: `venv\Scripts\python.exe srceport_exp2.py --model granite8b`.
+Run the report by hand: `venv\Scripts\python.exe src\report_exp2.py --model granite8b`.
+
+**Analysis of experiment_2** (after `python src/export.py --analysis-experiment experiment_2`):
+
+```powershell
+venv\Scripts\python.exe src\analyze2.py                     # per-model summary, efficiency metrics, figures 9-12
+venv\Scripts\python.exe src\drift_check.py --model lfm3     # pass 1 vs 6 drift (also granite3b, granite8b)
+venv\Scripts\python.exe src\train2.py                       # ML: grouped CV, scenarios B/B+, leave-one-model-out
+venv\Scripts\python.exe src\shap_exp2.py                    # SHAP for the best tree model per target
+```
 
 ### Cold-start series (run separately, only when needed)
 
