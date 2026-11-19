@@ -29,7 +29,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
 ## Steps
 - [x] 1. Add `src/predictor/__init__.py` with a one-line module docstring
   ("Prediction core: pure functions, no web code"). Check: `python -c "import sys; sys.path.insert(0,'src'); import predictor"`.
-- [ ] 2. Add `app/README.md`: FastAPI app and static page (uk/en) live here; no model logic,
+- [x] 2. Add `app/README.md`: FastAPI app and static page (uk/en) live here; no model logic,
   calls `predictor` only (design.md section 3).
 - [ ] 3. Add `models/README.md`: trained models (`*.joblib`) plus metadata JSON
   (metrics, training ranges, feature list, versions), written by the training pipeline.
