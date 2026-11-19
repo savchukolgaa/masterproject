@@ -17,6 +17,7 @@ Writes:
 """
 
 import argparse
+import copy
 import hashlib
 import json
 import platform
@@ -108,7 +109,8 @@ def build_metadata(snapshot: Path, df: pd.DataFrame, exclude_num_ctx: list[int],
                      "model_size_b": MODEL_SIZE_B},
         "training_ranges": training_ranges(df),
         "validation": {"scheme": "nested grouped CV by group_key", "outer_folds": OUTER_FOLDS,
-                       "inner_folds": INNER_FOLDS, "grids": GRIDS, "selection": "max mean R2"},
+                       "inner_folds": INNER_FOLDS, "grids": copy.deepcopy(GRIDS),
+                       "selection": "max mean R2"},
         "targets": targets,
         "versions": {"python": platform.python_version(), "scikit-learn": sklearn.__version__,
                      "xgboost": xgboost.__version__, "pandas": pd.__version__,
