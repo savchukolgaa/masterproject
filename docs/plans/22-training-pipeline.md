@@ -45,12 +45,15 @@ Two small scripts, reusing the study code so the metrics stay identical:
   `train.py` sets a matplotlib backend at import; acceptable, no figures are written.
 
 ## Steps
-- [ ] 1. Confirm #21 is merged into this branch (`models/`, `data_snapshots/`, `tests/`
+- [x] 1. Confirm #21 is merged into this branch (`models/`, `data_snapshots/`, `tests/`
   exist and `pytest` passes); if not, rebase on `origin/main` after #21 lands.
-- [ ] 2. Add `src/build_snapshot.py` (whitelist columns, `valid == 1`, UTF-8 with BOM,
+  Result: #21 was still open. This branch creates only the files it needs inside
+  `models/`, `data_snapshots/` and `tests/` (no READMEs or `__init__.py`, which belong
+  to #21); rebase on `origin/main` after #21 lands.
+- [x] 2. Add `src/build_snapshot.py` (whitelist columns, `valid == 1`, UTF-8 with BOM,
   `--input`/`--output` args). Check: run it, the CSV has only the whitelisted columns
   and 3402 rows; `grep -c` for `task_text`/`final_answer` gives nothing.
-- [ ] 3. Commit `data_snapshots/experiment_2_snapshot.csv` (small, aggregated, no texts).
+- [x] 3. Commit `data_snapshots/experiment_2_snapshot.csv` (small, aggregated, no texts).
   Make sure `.gitignore` (`results/*.csv`, `data/`) does not hide it.
 - [ ] 4. Add `src/train_models.py` with `load_snapshot`, `select_and_fit(target)`,
   `build_metadata`, `main`. Reuse `make_models`, `grouped_cv`, `metrics`, `SEED`, `GRIDS`.
