@@ -46,7 +46,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
   ```
 - [x] 7. Add `pytest` to `requirements.txt`.
 - [x] 8. `.gitignore`: add `.pytest_cache/`; confirm `*.db`, logs and exports lines are unchanged.
-- [ ] 9. Update the "Project Structure" block in `README.md` with the new folders
+- [x] 9. Update the "Project Structure" block in `README.md` with the new folders
   (one line each).
 
 ## Verification

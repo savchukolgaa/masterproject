@@ -29,10 +29,15 @@ Collect CPU, memory, GPU, and timing metrics while an LLM-based AI agent runs lo
 ## Project Structure
 
 ```
-src/        source code
-data/       collected raw data (not tracked by git)
-results/    experiment results
-docs/       documentation
+src/             measurement and analysis scripts
+src/predictor/   prediction core (pure functions, no web code)
+app/             FastAPI app and static web page (uk/en)
+models/          trained models + metadata JSON
+data_snapshots/  aggregated snapshot CSV for training and the app
+tests/           pytest tests
+data/            collected raw data (not tracked by git)
+results/         experiment results
+docs/            documentation
 ```
 
 ## Setup
