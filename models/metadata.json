@@ -1,0 +1,355 @@
+{
+  "snapshot": {
+    "file": "experiment_2_snapshot.csv",
+    "sha256": "69763f8e72ddee5f80ae87f96d63051652f4c210efc2c39895cd8f277732ad90",
+    "rows_used": 2268,
+    "groups_used": 972,
+    "excluded_num_ctx": [
+      512
+    ]
+  },
+  "features": {
+    "categorical": [
+      "model",
+      "task_type",
+      "prompt_length"
+    ],
+    "numeric": [
+      "model_size_b",
+      "num_ctx",
+      "concurrent_requests",
+      "cold_start"
+    ],
+    "model_size_b": {
+      "lfm3:1.7b-q4_K_M": 1.7,
+      "granite4.1:3b": 3.0,
+      "granite4.1:8b": 8.0
+    }
+  },
+  "training_ranges": {
+    "model": {
+      "values": [
+        "granite4.1:3b",
+        "granite4.1:8b",
+        "lfm3:1.7b-q4_K_M"
+      ]
+    },
+    "task_type": {
+      "values": [
+        "a_no_tool",
+        "b_one_tool",
+        "c_multi_tool"
+      ]
+    },
+    "prompt_length": {
+      "values": [
+        "long",
+        "medium",
+        "short"
+      ]
+    },
+    "model_size_b": {
+      "min": 1.7,
+      "max": 8.0,
+      "values": [
+        1.7,
+        3.0,
+        8.0
+      ]
+    },
+    "num_ctx": {
+      "min": 2048,
+      "max": 8192,
+      "values": [
+        2048,
+        8192
+      ]
+    },
+    "concurrent_requests": {
+      "min": 1,
+      "max": 4,
+      "values": [
+        1,
+        2,
+        4
+      ]
+    },
+    "cold_start": {
+      "min": 0,
+      "max": 1,
+      "values": [
+        0,
+        1
+      ]
+    }
+  },
+  "validation": {
+    "scheme": "nested grouped CV by group_key",
+    "outer_folds": 5,
+    "inner_folds": 3,
+    "grids": {
+      "RandomForest": {
+        "model__n_estimators": [
+          300
+        ],
+        "model__max_depth": [
+          null,
+          12
+        ],
+        "model__min_samples_leaf": [
+          1,
+          5
+        ]
+      },
+      "XGBoost": {
+        "model__n_estimators": [
+          300
+        ],
+        "model__max_depth": [
+          3,
+          6
+        ],
+        "model__learning_rate": [
+          0.05,
+          0.1
+        ]
+      }
+    },
+    "selection": "max mean R2"
+  },
+  "targets": {
+    "total_time_s": {
+      "file": "total_time_s.joblib",
+      "algorithm": "XGBoost",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "n_estimators": 300
+      },
+      "cv": {
+        "r2": 0.8824169670147501,
+        "mae": 6.784139572104735,
+        "rmse": 10.115344561097661,
+        "r2_std": 0.012265138210572795,
+        "mae_std": 0.18766191171639907,
+        "rmse_std": 0.3969850141248661
+      },
+      "candidates": {
+        "LinearRegression": {
+          "r2": 0.7249906580991727,
+          "mae": 11.611619469590439,
+          "rmse": 15.492804711406473,
+          "r2_std": 0.018648364397299142,
+          "mae_std": 0.20810693976911473,
+          "rmse_std": 0.7082974385283382,
+          "params": {}
+        },
+        "RandomForest": {
+          "r2": 0.8723392954051239,
+          "mae": 7.054132385553127,
+          "rmse": 10.542853179195108,
+          "r2_std": 0.012617431010733092,
+          "mae_std": 0.19015281564922965,
+          "rmse_std": 0.42080279418761235,
+          "params": {
+            "max_depth": null,
+            "min_samples_leaf": 5,
+            "n_estimators": 300
+          }
+        },
+        "XGBoost": {
+          "r2": 0.8824169670147501,
+          "mae": 6.784139572104735,
+          "rmse": 10.115344561097661,
+          "r2_std": 0.012265138210572795,
+          "mae_std": 0.18766191171639907,
+          "rmse_std": 0.3969850141248661,
+          "params": {
+            "learning_rate": 0.1,
+            "max_depth": 3,
+            "n_estimators": 300
+          }
+        }
+      },
+      "n_rows": 2268,
+      "range_only": false
+    },
+    "ollama_ram_peak_mb": {
+      "file": "ollama_ram_peak_mb.joblib",
+      "algorithm": "XGBoost",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "n_estimators": 300
+      },
+      "cv": {
+        "r2": 0.9920012406719423,
+        "mae": 135.4389054989747,
+        "rmse": 185.96216923869756,
+        "r2_std": 0.001426512901074786,
+        "mae_std": 13.827237418711794,
+        "rmse_std": 17.694226478603998
+      },
+      "candidates": {
+        "LinearRegression": {
+          "r2": 0.9831596985289768,
+          "mae": 215.22011201051458,
+          "rmse": 270.61967950773527,
+          "r2_std": 0.0013193154386788061,
+          "mae_std": 12.566308349784252,
+          "rmse_std": 14.992635508888709,
+          "params": {}
+        },
+        "RandomForest": {
+          "r2": 0.990186061790024,
+          "mae": 148.00844842142263,
+          "rmse": 206.37575510405782,
+          "r2_std": 0.0010943345056732233,
+          "mae_std": 9.13821722848321,
+          "rmse_std": 12.603510504168765,
+          "params": {
+            "max_depth": null,
+            "min_samples_leaf": 5,
+            "n_estimators": 300
+          }
+        },
+        "XGBoost": {
+          "r2": 0.9920012406719423,
+          "mae": 135.4389054989747,
+          "rmse": 185.96216923869756,
+          "r2_std": 0.001426512901074786,
+          "mae_std": 13.827237418711794,
+          "rmse_std": 17.694226478603998,
+          "params": {
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "n_estimators": 300
+          }
+        }
+      },
+      "n_rows": 2268,
+      "range_only": false
+    },
+    "gpu_mem_peak_mb": {
+      "file": "gpu_mem_peak_mb.joblib",
+      "algorithm": "XGBoost",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "n_estimators": 300
+      },
+      "cv": {
+        "r2": 0.9839643477157125,
+        "mae": 1.013360785362116,
+        "rmse": 2.006646607184669,
+        "r2_std": 0.004105539108981799,
+        "mae_std": 0.12033211012959794,
+        "rmse_std": 0.22579078540383118
+      },
+      "candidates": {
+        "LinearRegression": {
+          "r2": 0.8699115712939749,
+          "mae": 4.993414472365277,
+          "rmse": 5.725232437118437,
+          "r2_std": 0.02465328491788779,
+          "mae_std": 0.14545981406550265,
+          "rmse_std": 0.23770665864306695,
+          "params": {}
+        },
+        "RandomForest": {
+          "r2": 0.9784588786836845,
+          "mae": 1.0869653997647808,
+          "rmse": 2.3267510918350096,
+          "r2_std": 0.0057027348975037745,
+          "mae_std": 0.19070099988733594,
+          "rmse_std": 0.2949558114842756,
+          "params": {
+            "max_depth": null,
+            "min_samples_leaf": 5,
+            "n_estimators": 300
+          }
+        },
+        "XGBoost": {
+          "r2": 0.9839643477157125,
+          "mae": 1.013360785362116,
+          "rmse": 2.006646607184669,
+          "r2_std": 0.004105539108981799,
+          "mae_std": 0.12033211012959794,
+          "rmse_std": 0.22579078540383118,
+          "params": {
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "n_estimators": 300
+          }
+        }
+      },
+      "n_rows": 2265,
+      "range_only": false
+    },
+    "cpu_mean": {
+      "file": "cpu_mean.joblib",
+      "algorithm": "XGBoost",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "n_estimators": 300
+      },
+      "cv": {
+        "r2": 0.16448322581413102,
+        "mae": 3.668104651492049,
+        "rmse": 5.72815454324455,
+        "r2_std": 0.0610939371158555,
+        "mae_std": 0.16185966054484122,
+        "rmse_std": 0.6795953022500807
+      },
+      "candidates": {
+        "LinearRegression": {
+          "r2": 0.15013418937677792,
+          "mae": 3.6926816038895582,
+          "rmse": 5.794308748716142,
+          "r2_std": 0.05310424746020533,
+          "mae_std": 0.2050268051193056,
+          "rmse_std": 0.8366621120876199,
+          "params": {}
+        },
+        "RandomForest": {
+          "r2": 0.07880996869112797,
+          "mae": 3.970947808864549,
+          "rmse": 6.001103149564395,
+          "r2_std": 0.08764482896699867,
+          "mae_std": 0.17751750057577395,
+          "rmse_std": 0.6222362851858949,
+          "params": {
+            "max_depth": null,
+            "min_samples_leaf": 5,
+            "n_estimators": 300
+          }
+        },
+        "XGBoost": {
+          "r2": 0.16448322581413102,
+          "mae": 3.668104651492049,
+          "rmse": 5.72815454324455,
+          "r2_std": 0.0610939371158555,
+          "mae_std": 0.16185966054484122,
+          "rmse_std": 0.6795953022500807,
+          "params": {
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "n_estimators": 300
+          }
+        }
+      },
+      "n_rows": 2268,
+      "range_only": true
+    }
+  },
+  "versions": {
+    "python": "3.10.2",
+    "scikit-learn": "1.7.2",
+    "xgboost": "3.2.0",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "joblib": "1.6.0"
+  },
+  "seed": 42
+}

@@ -65,9 +65,11 @@ Two small scripts, reusing the study code so the metrics stay identical:
   Must match to rounding.
   Result: all 12 target × algorithm pairs match `model_metrics_exp2.csv` to 4 decimals
   (e.g. total_time_s RandomForest R² 0.7956, MAE 8.5516); same best algorithms.
-- [ ] 6. Default run (num_ctx 512 excluded) into `models/`; commit the joblib files and
+- [x] 6. Default run (num_ctx 512 excluded) into `models/`; commit the joblib files and
   `metadata.json` (check sizes; RandomForest with 300 trees may be large, see open
   questions).
+  Result: 2268 rows; XGBoost best for all 4 targets (time R² 0.88); files ~42 KB each
+  with `compress=3`.
 - [x] 7. Add `tests/test_train_models.py`: tiny synthetic snapshot (3 models, few
   groups) -> run training into `tmp_path`; assert files exist, metadata has all keys,
   ranges/feature list are correct, num_ctx 512 rows are excluded, a loaded model
@@ -75,7 +77,7 @@ Two small scripts, reusing the study code so the metrics stay identical:
   Result: the snapshot tests live in the same file; tests use one small grid combination
   to stay fast (~40 s). The tests also caught a bug: metadata kept a reference to the
   live `GRIDS` dict; it now stores a copy.
-- [ ] 8. Add `joblib` and `pytest` to `requirements.txt` if missing; document both
+- [x] 8. Add `joblib` and `pytest` to `requirements.txt` if missing; document both
   scripts in `README.md` (one short section) and add the new metrics (without 512) to
   `docs/lab_notebook.md` in English.
 
