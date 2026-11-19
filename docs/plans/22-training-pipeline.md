@@ -55,14 +55,16 @@ Two small scripts, reusing the study code so the metrics stay identical:
   and 3402 rows; `grep -c` for `task_text`/`final_answer` gives nothing.
 - [x] 3. Commit `data_snapshots/experiment_2_snapshot.csv` (small, aggregated, no texts).
   Make sure `.gitignore` (`results/*.csv`, `data/`) does not hide it.
-- [ ] 4. Add `src/train_models.py` with `load_snapshot`, `select_and_fit(target)`,
+- [x] 4. Add `src/train_models.py` with `load_snapshot`, `select_and_fit(target)`,
   `build_metadata`, `main`. Reuse `make_models`, `grouped_cv`, `metrics`, `SEED`, `GRIDS`.
   Write `models/*.joblib` and `models/metadata.json`.
-- [ ] 5. Reproduction check: `python src/train_models.py --exclude-num-ctx "" --out
+- [x] 5. Reproduction check: `python src/train_models.py --exclude-num-ctx "" --out
   <scratch dir>` and compare CV metrics with `results/exports/model_metrics_exp2.csv`
   (scenario B): total_time_s RandomForest R² 0.80, ollama_ram_peak_mb XGBoost R² 0.99,
   gpu_mem_peak_mb XGBoost R² 0.98, cpu_mean XGBoost R² 0.18 (thesis/ml_results_uk.md).
   Must match to rounding.
+  Result: all 12 target × algorithm pairs match `model_metrics_exp2.csv` to 4 decimals
+  (e.g. total_time_s RandomForest R² 0.7956, MAE 8.5516); same best algorithms.
 - [ ] 6. Default run (num_ctx 512 excluded) into `models/`; commit the joblib files and
   `metadata.json` (check sizes; RandomForest with 300 trees may be large, see open
   questions).
