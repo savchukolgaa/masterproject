@@ -33,7 +33,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
   calls `predictor` only (design.md section 3).
 - [x] 3. Add `models/README.md`: trained models (`*.joblib`) plus metadata JSON
   (metrics, training ranges, feature list, versions), written by the training pipeline.
-- [ ] 4. Add `data_snapshots/README.md`: aggregated snapshot CSV only, long text columns
+- [x] 4. Add `data_snapshots/README.md`: aggregated snapshot CSV only, long text columns
   removed, never raw `benchmark.db` or exports.
 - [ ] 5. Add `tests/__init__.py` (empty) and `tests/test_layout.py` with one smoke test
   that `import predictor` works and the folders above exist. Keeps "empty suite passes"
