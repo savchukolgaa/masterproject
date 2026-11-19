@@ -182,6 +182,23 @@ venv\Scripts\python.exe src\train2.py                       # ML: grouped CV, sc
 venv\Scripts\python.exe src\shap_exp2.py                    # SHAP for the best tree model per target
 ```
 
+### Prediction models (snapshot -> models)
+
+```powershell
+venv\Scripts\python.exe src\build_snapshot.py   # experiment_2_analysis.csv -> data_snapshots/experiment_2_snapshot.csv
+venv\Scripts\python.exe src\train_models.py     # snapshot -> models/*.joblib + models/metadata.json
+```
+
+- The snapshot keeps only the scenario B features, the targets, `group_key`,
+  `success_strict` and `pass_number`. Only valid runs are kept, with no ids, timestamps
+  or texts.
+- `train_models.py` runs the grouped CV of `train2.py` for each target and keeps the
+  algorithm with the best R². It then refits that model on all rows.
+- `num_ctx` 512 is excluded by default. `--exclude-num-ctx ""` keeps every row and
+  reproduces the study metrics.
+- `metadata.json` stores the CV metrics, training ranges, feature list and package
+  versions. `cpu_mean` is marked `range_only`.
+
 ### Cold-start series (run separately, only when needed)
 
 ```powershell

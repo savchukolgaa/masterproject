@@ -156,3 +156,26 @@ were done.
   - It does not reliably fit an 8 h night, so the session is allowed 11 h. Anything
     left over resumes the next night.
 - **Other estimates:** granite4.1:3b about 3.1 h, lfm3:1.7b about 4.8 h.
+
+## Stage 10. Training pipeline for the prediction app (#22)
+
+- `src/build_snapshot.py` writes `data_snapshots/experiment_2_snapshot.csv`. It has
+  3402 valid rows and 13 whitelisted columns, with no ids, timestamps or texts.
+- `src/train_models.py` reuses the grouped CV of `train2.py` (scenario B). It keeps the
+  best algorithm per target by mean R² and refits it on all rows. It writes
+  `models/<target>.joblib` (about 42 KB each) and `models/metadata.json`.
+- **Reproduction check:** with every num_ctx kept, all 12 target × algorithm metrics
+  match `model_metrics_exp2.csv` to 4 decimals.
+- **Decision:** the shipped models exclude num_ctx 512, where Ollama truncates the
+  prompt. That leaves 2268 rows and 972 groups. Grouped CV, scenario B:
+
+| Target | Best | R² | MAE |
+|---|---|---|---|
+| total_time_s | XGBoost | 0.88 ± 0.01 | 6.78 s |
+| ollama_ram_peak_mb | XGBoost | 0.99 ± 0.00 | 135.4 MB |
+| gpu_mem_peak_mb | XGBoost | 0.98 ± 0.00 | 1.01 MB |
+| cpu_mean (range only) | XGBoost | 0.16 ± 0.06 | 3.67 % |
+
+- **Finding:** without num_ctx 512, time becomes more predictable (R² 0.80 → 0.88).
+  XGBoost also overtakes RandomForest for time. The truncated 512 runs were the
+  noisiest part of the time data.
