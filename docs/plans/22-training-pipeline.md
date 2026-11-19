@@ -50,6 +50,8 @@ Two small scripts, reusing the study code so the metrics stay identical:
   Result: #21 was still open. This branch creates only the files it needs inside
   `models/`, `data_snapshots/` and `tests/` (no READMEs or `__init__.py`, which belong
   to #21); rebase on `origin/main` after #21 lands.
+  Update: #21 landed during implementation; the branch was rebased on `origin/main`
+  and tests use the `pythonpath` from `pyproject.toml`.
 - [x] 2. Add `src/build_snapshot.py` (whitelist columns, `valid == 1`, UTF-8 with BOM,
   `--input`/`--output` args). Check: run it, the CSV has only the whitelisted columns
   and 3402 rows; `grep -c` for `task_text`/`final_answer` gives nothing.

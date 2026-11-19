@@ -1,16 +1,12 @@
 import json
-import sys
-from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
-import build_snapshot  # noqa: E402
-import train_models  # noqa: E402
+import build_snapshot
+import train_models
 
 
 def synthetic_export(n_groups: int = 60, seed: int = 0) -> pd.DataFrame:
