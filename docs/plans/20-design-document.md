@@ -1,6 +1,6 @@
 # Plan: #20 Add design document docs/design.md
 
-Status: Planned
+Status: Implemented
 Issue: #20
 Branch: feature/20-design-document
 
@@ -28,7 +28,7 @@ reference. The text must match the issue's "Document text" block exactly.
 - [x] 2. Verify exact match: re-extract the block from the issue into a scratch file and
   `diff` it against `docs/design.md` (normalize CRLF on both sides). Check: no diff.
 - [x] 3. Check scope: `git status --short` shows only `docs/design.md` (plus this plan).
-- [ ] 4. Commit `docs/design.md` with message `Add design document (#20)`.
+- [x] 4. Commit `docs/design.md` with message `Add design document (#20)`.
 
 ## Verification
 - `diff` of the issue block vs `docs/design.md` is empty.
