@@ -38,7 +38,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
 - [x] 5. Add `tests/__init__.py` (empty) and `tests/test_layout.py` with one smoke test
   that `import predictor` works and the folders above exist. Keeps "empty suite passes"
   meaningful (pytest exits 5 when no tests are collected).
-- [ ] 6. Add `pyproject.toml`:
+- [x] 6. Add `pyproject.toml`:
   ```toml
   [tool.pytest.ini_options]
   testpaths = ["tests"]
