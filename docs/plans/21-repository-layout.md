@@ -27,7 +27,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
   so snapshots can be committed as the design requires.
 
 ## Steps
-- [ ] 1. Add `src/predictor/__init__.py` with a one-line module docstring
+- [x] 1. Add `src/predictor/__init__.py` with a one-line module docstring
   ("Prediction core: pure functions, no web code"). Check: `python -c "import sys; sys.path.insert(0,'src'); import predictor"`.
 - [ ] 2. Add `app/README.md`: FastAPI app and static page (uk/en) live here; no model logic,
   calls `predictor` only (design.md section 3).
@@ -57,8 +57,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
 - `git status` shows only the new/changed files listed above.
 
 ## Open questions
-- #20 is still open (no `docs/design.md` on main) - implement this layout anyway following
-  the issue text; the README links to `docs/design.md` will resolve once #20 merges.
+- #20 is merged; branch rebased on main, so `docs/design.md` is present.
 - Should `models/` binaries be committed or ignored? - Commit (design.md section 5 says small
   model files are in the repo); no ignore rule added.
 - CLAUDE.md/skills mention Streamlit, design.md chooses FastAPI + static page - follow
