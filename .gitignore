@@ -8,3 +8,4 @@ results/exports/
 masterprosses.md
 results/backups/
 requirements_documents/
+.pytest_cache/
