@@ -20,14 +20,14 @@ reference. The text must match the issue's "Document text" block exactly.
   `docs/design.md` does not exist yet.
 
 ## Steps
-- [ ] 1. Extract the document text from the issue body into `docs/design.md`:
+- [x] 1. Extract the document text from the issue body into `docs/design.md`:
   take the lines strictly between the line ```` ````markdown ```` and the last line
   ```` ```` ````; save as UTF-8 with LF endings. Check: first line is
   `# Design: SLM Agent Resource Prediction System`, last line is
   `10. Dockerfile + compose, README with screenshots.`
-- [ ] 2. Verify exact match: re-extract the block from the issue into a scratch file and
+- [x] 2. Verify exact match: re-extract the block from the issue into a scratch file and
   `diff` it against `docs/design.md` (normalize CRLF on both sides). Check: no diff.
-- [ ] 3. Check scope: `git status --short` shows only `docs/design.md` (plus this plan).
+- [x] 3. Check scope: `git status --short` shows only `docs/design.md` (plus this plan).
 - [ ] 4. Commit `docs/design.md` with message `Add design document (#20)`.
 
 ## Verification
