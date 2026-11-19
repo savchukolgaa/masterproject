@@ -1,6 +1,6 @@
 # Plan: #22 Build training pipeline: snapshot to models and metadata
 
-Status: Planned
+Status: Implemented
 Issue: #22
 Branch: feature/22-training-pipeline
 
@@ -99,3 +99,10 @@ Two small scripts, reusing the study code so the metrics stay identical:
   keeps `success_strict`, the predictor issue computes them.
 - Script location: `src/` next to `train2.py` vs `src/predictor/`. - Default: `src/`,
   because training is a separate layer from the predictor (design section 3).
+- Decisions taken during implementation (defaults): models trained without num_ctx 512
+  are shipped; `compress=3` is always used (files ~42 KB); strict-success rates are not
+  in metadata; scripts live in `src/`.
+- `metadata.json` stores the snapshot sha256 of the working-tree file. With
+  `core.autocrlf` the CSV is CRLF on Windows checkouts and LF elsewhere, so the hash can
+  differ on Linux. - Default: leave as is; if the predictor checks the hash, add
+  `data_snapshots/*.csv -text` to `.gitattributes` (follow-up, possibly with #21).
