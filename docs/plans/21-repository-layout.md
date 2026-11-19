@@ -35,7 +35,7 @@ for code, models, tests and data. Existing measurement code stays where it is.
   (metrics, training ranges, feature list, versions), written by the training pipeline.
 - [x] 4. Add `data_snapshots/README.md`: aggregated snapshot CSV only, long text columns
   removed, never raw `benchmark.db` or exports.
-- [ ] 5. Add `tests/__init__.py` (empty) and `tests/test_layout.py` with one smoke test
+- [x] 5. Add `tests/__init__.py` (empty) and `tests/test_layout.py` with one smoke test
   that `import predictor` works and the folders above exist. Keeps "empty suite passes"
   meaningful (pytest exits 5 when no tests are collected).
 - [ ] 6. Add `pyproject.toml`:
