@@ -60,7 +60,7 @@ Key decisions:
 - No SHAP here (phase 2, item 7).
 
 ## Steps
-- [ ] 1. `src/predictor/store.py`: `ModelStore`, `load_store`, success-rate table.
+- [x] 1. `src/predictor/store.py`: `ModelStore`, `load_store`, success-rate table.
   Check: in a REPL `load_store()` loads 4 models; success table has 9 rows
   (3 models × 3 task types).
 - [ ] 2. `src/predictor/validation.py`: `validate` with the rules above.
