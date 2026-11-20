@@ -181,7 +181,93 @@
 
     <section id="about" class="page wrap" hidden>
       <h1 data-i18n="about.title">About</h1>
-      <p class="card empty" data-i18n="placeholder.about">This section will appear in a later stage.</p>
+      <p class="lead" data-i18n="about.intro">The page predicts the time, RAM and GPU memory of an SLM agent run before the run, from small models trained on measurements.</p>
+
+      <!-- Architecture from docs/design.md section 3. Labels are translated through data-i18n. -->
+      <div class="card arch">
+        <h2 id="arch-title" data-i18n="about.arch.title">Architecture</h2>
+        <div class="arch-scroll">
+          <svg viewBox="-2 0 764 266" role="img" aria-labelledby="arch-title arch-caption">
+            <defs>
+              <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10z"/>
+              </marker>
+            </defs>
+            <text class="row" x="0" y="22" data-i18n="about.arch.offline">Offline: measurement and training</text>
+            <text class="row" x="0" y="182" data-i18n="about.arch.online">Online: prediction</text>
+
+            <g class="node"><rect x="0" y="36" width="128" height="56" rx="8"/>
+              <text x="64" y="60" data-i18n="about.arch.agent">Agent + tools</text>
+              <text class="d" x="64" y="78" data-i18n="about.arch.agent.d">Ollama</text></g>
+            <g class="node"><rect x="158" y="36" width="128" height="56" rx="8"/>
+              <text x="222" y="60" data-i18n="about.arch.monitor">Resource monitor</text>
+              <text class="d" x="222" y="78" data-i18n="about.arch.monitor.d">CPU, RAM, GPU</text></g>
+            <g class="node"><rect x="316" y="36" width="128" height="56" rx="8"/>
+              <text x="380" y="60" data-i18n="about.arch.db">Measurements</text>
+              <text class="d" x="380" y="78" data-i18n="about.arch.db.d">SQLite</text></g>
+            <g class="node"><rect x="474" y="36" width="128" height="56" rx="8"/>
+              <text x="538" y="60" data-i18n="about.arch.snapshot">Snapshot</text>
+              <text class="d" x="538" y="78" data-i18n="about.arch.snapshot.d">aggregated CSV</text></g>
+            <g class="node"><rect x="632" y="36" width="128" height="56" rx="8"/>
+              <text x="696" y="60" data-i18n="about.arch.train">Training</text>
+              <text class="d" x="696" y="78" data-i18n="about.arch.train.d">scikit-learn, XGBoost</text></g>
+
+            <g class="node on"><rect x="632" y="196" width="128" height="56" rx="8"/>
+              <text x="696" y="220" data-i18n="about.arch.store">Model store</text>
+              <text class="d" x="696" y="238" data-i18n="about.arch.store.d">joblib + metadata</text></g>
+            <g class="node on"><rect x="474" y="196" width="128" height="56" rx="8"/>
+              <text x="538" y="220" data-i18n="about.arch.predictor">predictor</text>
+              <text class="d" x="538" y="238" data-i18n="about.arch.predictor.d">pure functions</text></g>
+            <g class="node on"><rect x="316" y="196" width="128" height="56" rx="8"/>
+              <text x="380" y="220" data-i18n="about.arch.api">FastAPI</text>
+              <text class="d" x="380" y="238" data-i18n="about.arch.api.d">/predict, /compare</text></g>
+            <g class="node on"><rect x="158" y="196" width="128" height="56" rx="8"/>
+              <text x="222" y="220" data-i18n="about.arch.web">Web page</text>
+              <text class="d" x="222" y="238" data-i18n="about.arch.web.d">uk / en</text></g>
+
+            <g class="edge">
+              <line x1="130" y1="64" x2="154" y2="64"/>
+              <line x1="288" y1="64" x2="312" y2="64"/>
+              <line x1="446" y1="64" x2="470" y2="64"/>
+              <line x1="604" y1="64" x2="628" y2="64"/>
+              <line x1="696" y1="94" x2="696" y2="192"/>
+              <line x1="630" y1="224" x2="606" y2="224"/>
+              <line x1="472" y1="224" x2="448" y2="224"/>
+              <line x1="314" y1="224" x2="290" y2="224"/>
+              <line x1="530" y1="94" x2="390" y2="192"/>
+            </g>
+          </svg>
+        </div>
+        <p class="sub" id="arch-caption" data-i18n="about.arch.caption">The snapshot feeds both training and the API (comparison table). The web page talks to the API only.</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="card">
+          <h2 data-i18n="about.layers.title">Layers</h2>
+          <ol class="about-list">
+            <li data-i18n="about.layers.measure">Measurement: agent, resource monitor, collection scripts, SQLite.</li>
+            <li data-i18n="about.layers.data">Data: the aggregated snapshot (CSV) is the only data the app needs.</li>
+            <li data-i18n="about.layers.train">Training: a reusable script reads a snapshot and writes models plus metadata.</li>
+            <li data-i18n="about.layers.core">Prediction core: the predictor module with pure functions, no web code.</li>
+            <li data-i18n="about.layers.api">API: FastAPI exposes the core.</li>
+            <li data-i18n="about.layers.web">Web page: static HTML and JavaScript; talks to the API only.</li>
+          </ol>
+          <p class="sub" data-i18n="about.rule">Key rule: the web page and the API contain no model logic.</p>
+        </div>
+
+        <div class="card notice">
+          <h2 data-i18n="about.limits.title">Validity limits and risks</h2>
+          <ul class="about-list">
+            <li data-i18n="about.limit.models">Valid only for the measured models (1.7B, 3B, 8B).</li>
+            <li data-i18n="about.limit.laptop">Measured on one laptop (i7-8565U, 16 GB RAM, GTX 1050 Max-Q); other hardware gives different numbers.</li>
+            <li data-i18n="about.limit.transfer">Leave-one-model-out showed that predictions do not transfer to unseen model sizes, so inputs outside the training ranges are rejected.</li>
+            <li data-i18n="about.limit.cpu">CPU load is not predictable before a run (R² below 0.2); it is shown only as a range.</li>
+            <li data-i18n="about.limit.ctx">num_ctx 512 is excluded: prompts were truncated.</li>
+            <li data-i18n="about.limit.gpu">GPU memory is almost constant, so its high R² carries little information.</li>
+            <li data-i18n="about.risk.retrain">Risk: retraining on bad data. Mitigation: schema checks and a backup of the previous models.</li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
 
