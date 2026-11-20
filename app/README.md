@@ -22,6 +22,8 @@ Open http://127.0.0.1:8000/ for the web page (uk/en) or http://127.0.0.1:8000/do
 | GET | `/meta` | models, features, training ranges, per-target CV metrics, snapshot info, versions |
 | POST | `/predict` | per-target `value`, `low`, `high` (± CV MAE), `strict_success`, `warnings` |
 | POST | `/retrain` | `source`, `snapshot`, `previous` and `new` metrics per target |
+| GET | `/compare` | per-model table from the snapshot: strict success, time/RAM/GPU/CPU (median, p90), success per second |
+| POST | `/recommend` | models meeting the constraints, ranked by success per second; `excluded` with failed constraints |
 
 Example `/predict` body:
 
@@ -36,6 +38,23 @@ Example `/predict` body:
   data (predictor: unseen model, out of range, `num_ctx` 512).
 - In-range values that were not measured (e.g. `num_ctx` 4096) return 200 with an
   `interpolated` warning.
+
+## Comparison and recommendation
+
+Both use the measured snapshot rows (same filter as training), not predictions.
+
+- `GET /compare?task_type=a_no_tool` (`task_type` optional): one row per model, best
+  strict success per second (strict success rate / median time) first.
+- `POST /recommend` body, all fields optional:
+
+  ```json
+  {"max_ram_mb": 4000, "max_time_s": 60, "min_strict_success": 0.8, "task_type": null}
+  ```
+
+  RAM and time limits are checked against the 90th percentile of the runs. When nothing
+  fits, the answer is 200 with `"recommended": []` and every model in `excluded` with the
+  constraints it failed. Non-positive limits, `min_strict_success` outside [0, 1] or an
+  unknown `task_type` return 422 in the same `detail` format.
 
 ## Retraining
 
@@ -83,5 +102,5 @@ app/static/
 ## Tests
 
 ```powershell
-venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_api_retrain.py tests/test_web.py
+venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_api_retrain.py tests/test_api_compare.py tests/test_web.py
 ```

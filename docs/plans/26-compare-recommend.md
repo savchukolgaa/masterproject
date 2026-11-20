@@ -1,6 +1,6 @@
 # Plan: #26 Add /compare and /recommend endpoints and pages
 
-Status: Planned
+Status: In progress (API done; page step 6 waits for #25)
 Issue: #26
 Branch: feature/26-compare-recommend
 
@@ -85,7 +85,7 @@ Key decisions:
   `?task_type=a_no_tool` works, unknown `task_type` -> 422 in the `{"detail": [...]}`
   format; `POST /recommend` valid, empty result (200, `recommended == []`), extra field
   -> 422, bad range -> 422. Both endpoints appear in `/openapi.json`.
-- [ ] 5. Docs: `app/README.md` endpoint table and example bodies; mark step 6 in
+- [x] 5. Docs: `app/README.md` endpoint table and example bodies; mark step 6 in
   `docs/design.md:116` only if the design doc tracks status (otherwise leave it).
 - [ ] 6. Web page (blocked on #25 merge; rebase onto `main` first): add Comparison
   (table, optional task filter, Chart.js bar of success per second) and Recommendation
@@ -109,5 +109,9 @@ Key decisions:
   all rows, narrowed when `task_type` is given.
 - Should `/recommend` also accept GPU memory limit? - Default: no (GPU memory is almost
   constant, `docs/design.md:76`); can be added later.
-- If #29 changes `ModelStore` or `load_store` (reload after retrain) - resolve at rebase;
-  keep `runs` filled by `load_store` so a reload refreshes the comparison too.
+- If #29 changes `ModelStore` or `load_store` (reload after retrain) - resolved: #29 is
+  merged and reloads via `load_store(..., snapshot=...)`, so `runs` refreshes after retrain.
+- Implementation notes: the 422 for an unknown `task_type` in `GET /compare` reuses the
+  shared `InvalidInput` handler, so `loc` is `["body", "task_type"]` although it is a
+  query parameter - acceptable (the page reads `type`/`msg`); change the handler later if
+  needed. `/recommend` numbers are strict JSON numbers (strings rejected), like `/predict`.
