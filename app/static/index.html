@@ -86,6 +86,12 @@
             <p class="sub" data-i18n="chart.note">Bar: value ± cross-validated MAE. Dot: predicted value.</p>
           </div>
 
+          <div class="card" id="shap-card" hidden>
+            <h2 data-i18n="shap.title">Why this prediction: feature contributions (SHAP)</h2>
+            <div class="shap" id="shap"></div>
+            <p class="sub" data-i18n="shap.note">Each bar shows how much a parameter raises or lowers the prediction relative to the base value.</p>
+          </div>
+
           <div class="card notice" id="warnings-card" hidden>
             <h2 data-i18n="warn.title">Warnings</h2>
             <ul id="warnings"></ul>

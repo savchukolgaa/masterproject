@@ -72,6 +72,9 @@ select[aria-invalid="true"] { border-color: var(--neg); }
   font-size: 13px; }
 .bands .band + .band { margin-top: 6px; }
 .bands .chart { position: relative; height: 56px; }
+.shap .shap-item { font-size: 13px; }
+.shap .shap-item + .shap-item { margin-top: 14px; }
+.shap .chart { position: relative; margin-top: 4px; }
 .notice { background: var(--warnbg); border-color: var(--warn); }
 .notice ul { margin: 0; padding-left: 18px; font-size: 13px; }
 

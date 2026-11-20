@@ -20,7 +20,7 @@ Open http://127.0.0.1:8000/ for the web page (uk/en) or http://127.0.0.1:8000/do
 |--------|------|---------|
 | GET | `/health` | `status`, `models_loaded`, target names |
 | GET | `/meta` | models, features, training ranges, per-target CV metrics, snapshot info, versions |
-| POST | `/predict` | per-target `value`, `low`, `high` (± CV MAE), `strict_success`, `warnings` |
+| POST | `/predict` | per-target `value`, `low`, `high` (± CV MAE), `explanation` (SHAP), `strict_success`, `warnings` |
 | POST | `/retrain` | `source`, `snapshot`, `previous` and `new` metrics per target |
 | GET | `/compare` | per-model table from the snapshot: strict success, time/RAM/GPU/CPU (median, p90), success per second |
 | POST | `/recommend` | models meeting the constraints, ranked by success per second; `excluded` with failed constraints |
@@ -36,6 +36,12 @@ Example `/predict` body:
 - Invalid input returns 422 as `{"detail": [{"loc": ["body", "<field>"], "msg": ..., "type": ...}]}`.
   The same format is used for type errors (pydantic) and for values outside the training
   data (predictor: unseen model, out of range, `num_ctx` 512).
+- `explanation` per target: `{"base_value": 30.42, "features": [{"feature":
+  "concurrent_requests", "value": 1, "contribution": -20.23}, {"feature": "model",
+  "value": "granite4.1:8b", "contribution": 13.86}, ...]}`. All 7 input features, sorted
+  by absolute contribution, in the target unit; `base_value + sum(contribution) == value`.
+  `null` for `cpu_mean` (range only: it would reveal the hidden value) and for models
+  without native TreeSHAP (then a `no_explanation` warning is added).
 - In-range values that were not measured (e.g. `num_ctx` 4096) return 200 with an
   `interpolated` warning.
 
