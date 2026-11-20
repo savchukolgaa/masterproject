@@ -1,6 +1,6 @@
 # Plan: #28 Add About page with architecture diagram and limits
 
-Status: Planned
+Status: Implemented
 Issue: #28
 Branch: feature/28-about-page
 
@@ -15,6 +15,9 @@ Depends on #25 (merged). Content: `docs/design.md` section 3 (Architecture,
 `docs/design.md:33-56`) and section 7 (Validity limits and risks, `docs/design.md:97-104`).
 
 ## Approach
+Update: PR #39 was merged before implementation; the branch was rebased on `main`,
+so `placeholder.about` was removed right away (no follow-up needed).
+
 Static content only: no new endpoint, no new JS module, no model logic.
 
 Conflict budget: PR #39 (#26) edits `index.html`, `app.js`, `style.css`, `en.json`,
@@ -54,24 +57,24 @@ Limits card (reuse `.card` and `.notice` styles): items from `docs/design.md:99-
 7. risks: retraining on bad data (schema checks, backup of previous models).
 
 ## Steps
-- [ ] 1. `app/static/index.html`: replace the placeholder inside `<section id="about">` with
+- [x] 1. `app/static/index.html`: replace the placeholder inside `<section id="about">` with
   `<h1>`, an architecture card (inline SVG + layer list) and a limits card. Every visible
   string uses `data-i18n`. Check: open `/#about`, section renders, other sections unchanged
   (`git diff` touches only lines of that section).
-- [ ] 2. `app/static/i18n/en.json` and `uk.json`: add the `about.*` keys
+- [x] 2. `app/static/i18n/en.json` and `uk.json`: add the `about.*` keys
   (`about.arch.title`, `about.arch.node.*`, `about.arch.caption`, `about.layers.*`,
   `about.rule`, `about.limits.title`, `about.limits.*`, `about.risks.*`) as one block before
   `footer.bench`. Ukrainian text for the UI; English mirrors `docs/design.md`. Check:
   `pytest tests/test_web.py::test_dictionaries_have_same_keys
   tests/test_web.py::test_every_page_key_translated`.
-- [ ] 3. `app/static/css/style.css`: append a small `/* About (#28) */` block: `.arch svg`
+- [x] 3. `app/static/css/style.css`: append a small `/* About (#28) */` block: `.arch svg`
   sizing, node/edge styles via CSS variables, two-column layout for cards on wide screens,
   one column under 900px. Check: light and dark mode, phone width (no horizontal scroll).
-- [ ] 4. `tests/test_about.py` (new): `GET /` contains `id="about"` with an `<svg`, every
+- [x] 4. `tests/test_about.py` (new): `GET /` contains `id="about"` with an `<svg`, every
   `data-i18n` key inside the About section exists in both dictionaries, and the limits
   list mentions the four acceptance items (keys for measured models, one laptop, CPU, GPU
   present). Check: `pytest tests/test_about.py`.
-- [ ] 5. `app/README.md`: one line that the About section is static content from
+- [x] 5. `app/README.md`: one line that the About section is static content from
   `docs/design.md` sections 3 and 7. Skip if it would collide with #39's README edits
   (keep it to a single appended line).
 
@@ -84,10 +87,14 @@ Limits card (reuse `.card` and `.notice` styles): items from `docs/design.md:99-
   blocks in CSS/i18n, new test file.
 
 ## Open questions
-- Remove the now unused `placeholder.about` key? - Default: keep it for now (it sits next to
-  lines #39 changes); remove in a follow-up after #39 is merged. No test checks unused keys.
-- Show model list and ranges live from `/meta` instead of static text? - Default: static
-  text from `docs/design.md`; the Calculator already shows live ranges, and a JS module
-  would mean editing `app.js`, which conflicts with #39.
-- Mermaid vs hand-written SVG? - Default: hand-written inline SVG (no extra vendor file,
-  translatable labels, works offline).
+- Unused `placeholder.about` key: resolved, removed (PR #39 was already merged).
+- Model list and ranges from `/meta` instead of static text: kept static text from
+  `docs/design.md`; the Calculator shows live ranges.
+- Mermaid vs hand-written SVG: hand-written inline SVG with translatable labels.
+- Ollama version: `docs/design.md:99` says 0.40.15, while `README.md` and
+  `docs/lab_notebook.md` say 0.40.13. The page omits the version until the design
+  document is corrected.
+- CPU R²: the current metadata gives about 0.16 (design says about 0.18); the page says
+  "below 0.2" so it stays true after retraining on similar data.
+- Narrow screens: the diagram keeps a 640px minimum width and scrolls inside its card
+  (`contain: inline-size`), so the page itself has no horizontal scroll.
