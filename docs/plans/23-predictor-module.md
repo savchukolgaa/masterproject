@@ -70,7 +70,7 @@ Key decisions:
   metadata (`categorical + numeric`), same as `src/train_models.py:43`.
   Check: prediction for `granite4.1:8b, b_one_tool, medium, 2048, 1, 0` is close to the
   snapshot mean of that group.
-- [ ] 4. Re-exports in `src/predictor/__init__.py`.
+- [x] 4. Re-exports in `src/predictor/__init__.py`.
 - [ ] 5. `tests/test_predictor.py`:
   - fixture: real `models/` + snapshot (small, committed) loaded once per module;
   - normal case: all 4 targets present, `low <= value <= high`, `cpu_mean` value is
