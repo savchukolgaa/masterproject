@@ -43,6 +43,19 @@ class Issue(BaseModel):
     message: str
 
 
+class FeatureContributionOut(BaseModel):
+    feature: str
+    value: StrictStr | StrictInt | float  # input value of the feature
+    contribution: float  # SHAP value in the target unit
+
+
+class ExplanationOut(BaseModel):
+    """TreeSHAP: base_value + sum(contributions) == value. Sorted by |contribution|."""
+
+    base_value: float
+    features: list[FeatureContributionOut]
+
+
 class TargetOut(BaseModel):
     value: float | None  # None for range-only targets (cpu_mean)
     low: float
@@ -51,6 +64,7 @@ class TargetOut(BaseModel):
     range_only: bool
     r2: float
     mae: float
+    explanation: ExplanationOut | None = None  # None for range-only targets
 
 
 class StrictSuccessOut(BaseModel):

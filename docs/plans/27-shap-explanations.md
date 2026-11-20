@@ -74,7 +74,7 @@ Changes to existing files (kept small; #29 also edits `app/`):
   `no_explanation` when `None` for a non-range-only target.
   Extend `tests/test_predictor.py`: explanations present for time/RAM/GPU, `None` for
   `cpu_mean`, additivity against `TargetPrediction.value`.
-- [ ] 4. `app/schemas.py`: `FeatureContributionOut`, `ExplanationOut`,
+- [x] 4. `app/schemas.py`: `FeatureContributionOut`, `ExplanationOut`,
   `TargetOut.explanation`. Extend `tests/test_api.py`: `/predict` returns `explanation`
   per target, base + contributions == `value` (approx), `cpu_mean.explanation is None`;
   `/docs` schema shows the new fields.

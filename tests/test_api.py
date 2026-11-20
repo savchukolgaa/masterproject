@@ -55,6 +55,24 @@ def test_predict_valid(client):
     assert {"range_only", "near_constant"} <= codes
 
 
+
+def test_predict_explanations(client):
+    data = post(client).json()
+    for name in ("total_time_s", "ollama_ram_peak_mb", "gpu_mem_peak_mb"):
+        expl = data["targets"][name]["explanation"]
+        assert len(expl["features"]) == 7, name
+        total = expl["base_value"] + sum(f["contribution"] for f in expl["features"])
+        assert total == pytest.approx(data["targets"][name]["value"], rel=1e-4, abs=1e-3)
+        values = {f["feature"]: f["value"] for f in expl["features"]}
+        assert values["model"] == "granite4.1:8b" and values["num_ctx"] == 2048
+    assert data["targets"]["cpu_mean"]["explanation"] is None
+
+
+def test_openapi_has_explanation_schema(client):
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    assert "explanation" in schemas["TargetOut"]["properties"]
+    assert {"base_value", "features"} <= set(schemas["ExplanationOut"]["properties"])
+
 def test_predict_cold_start_bool(client):
     assert post(client, cold_start=True).status_code == 200
 
