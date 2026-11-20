@@ -65,7 +65,7 @@ Key decisions:
   (3 models × 3 task types).
 - [x] 2. `src/predictor/validation.py`: `validate` with the rules above.
   Check: unit tests in step 5.
-- [ ] 3. `src/predictor/predict.py`: `Config`, `TargetPrediction`, `Prediction`,
+- [x] 3. `src/predictor/predict.py`: `Config`, `TargetPrediction`, `Prediction`,
   `InvalidInput`, `predict`. Build the one-row DataFrame with `FEATURES` order from
   metadata (`categorical + numeric`), same as `src/train_models.py:43`.
   Check: prediction for `granite4.1:8b, b_one_tool, medium, 2048, 1, 0` is close to the
