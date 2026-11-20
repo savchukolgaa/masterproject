@@ -76,7 +76,7 @@ Key decisions:
   Uses `predictor.load_store/predict` per the #23 contract; if #23 is still unmerged
   when implementing, rebase on it first (no stub of the predictor in this branch).
 - [x] 3. `.gitignore`: add `data_snapshots/uploaded_*.csv` and `models/.staging/`.
-- [ ] 4. `tests/test_retrain.py` (reuse `synthetic_export` and `FAST_GRIDS` from
+- [x] 4. `tests/test_retrain.py` (reuse `synthetic_export` and `FAST_GRIDS` from
   `tests/test_train_models.py`, all paths in `tmp_path`, never the real `models/`):
   - valid synthetic CSV -> new metrics for 4 targets, files in models dir replaced,
     backup dir holds the previous `metadata.json`;
