@@ -8,3 +8,6 @@ xgboost
 shap
 joblib
 pytest
+fastapi
+uvicorn[standard]
+httpx

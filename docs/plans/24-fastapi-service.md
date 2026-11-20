@@ -63,11 +63,11 @@ Key decisions:
 - No SHAP, `/compare`, `/recommend`, `/retrain` (later phases).
 
 ## Steps
-- [ ] 1. Rebase on `main` after #23 is merged; confirm the real predictor signatures
+- [x] 1. Rebase on `main` after #23 is merged; confirm the real predictor signatures
   match the contract above (adjust this plan if not).
   Check: `python -c "from predictor import load_store, predict, validate, Config, InvalidInput"`
   with `PYTHONPATH=src`.
-- [ ] 2. Dependencies: `fastapi`, `uvicorn[standard]`, `httpx` in `requirements.txt`;
+- [x] 2. Dependencies: `fastapi`, `uvicorn[standard]`, `httpx` in `requirements.txt`;
   `pythonpath = ["src", "."]` in `pyproject.toml`.
   Check: `pip install -r requirements.txt`; existing `pytest` still passes.
 - [ ] 3. `app/schemas.py` with the request and response models above.
