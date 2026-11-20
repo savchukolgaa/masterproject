@@ -1,10 +1,15 @@
-"""Predictions with error bands, strict-success estimate and warnings."""
+"""Predictions with error bands, SHAP explanations, strict-success estimate and warnings.
+
+Explanations use XGBoost's native TreeSHAP (see `predictor.explain`). Range-only targets
+get none, because base value + contributions would reveal the hidden value.
+"""
 
 from dataclasses import asdict, dataclass, field
 from typing import Mapping
 
 import pandas as pd
 
+from predictor.explain import Explanation, explain_target
 from predictor.store import ModelStore
 from predictor.validation import INPUT_FIELDS, issue, validate
 
@@ -32,6 +37,9 @@ class TargetPrediction:
     range_only: bool
     r2: float
     mae: float
+    # TreeSHAP contributions; None for range-only targets (they would reveal the value)
+    # and for models without native TreeSHAP
+    explanation: Explanation | None = None
 
 
 @dataclass
@@ -91,11 +99,16 @@ def predict(store: ModelStore, config) -> Prediction:
         value = float(model.predict(X)[0])
         mae = float(info["cv"]["mae"])
         range_only = bool(info.get("range_only", False))
+        explanation = None if range_only else explain_target(model, X, metadata)
         targets[name] = TargetPrediction(
             value=None if range_only else value,
             low=max(0.0, value - mae), high=value + mae,
             unit=UNITS.get(name, ""), range_only=range_only,
-            r2=float(info["cv"]["r2"]), mae=mae)
+            r2=float(info["cv"]["r2"]), mae=mae, explanation=explanation)
+        if explanation is None and not range_only:
+            warnings.append(issue("no_explanation", name,
+                                  f"no feature contributions for {name}: its model "
+                                  f"({info['algorithm']}) has no native TreeSHAP"))
         if range_only:
             warnings.append(issue("range_only", name,
                                   f"{name} is not predictable before a run "

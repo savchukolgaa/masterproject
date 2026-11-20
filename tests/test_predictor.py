@@ -45,6 +45,16 @@ def test_normal_prediction(store):
     json.dumps(result.to_dict())  # plain JSON types only
 
 
+
+def test_explanations_add_up_to_prediction(store):
+    result = predict(store, BASE)
+    for name in ("total_time_s", "ollama_ram_peak_mb", "gpu_mem_peak_mb"):
+        t = result.targets[name]
+        total = t.explanation.base_value + sum(f.contribution for f in t.explanation.features)
+        assert total == pytest.approx(t.value, rel=1e-4, abs=1e-3), name
+    assert result.targets["cpu_mean"].explanation is None  # range only: value stays hidden
+    assert "no_explanation" not in codes(result.warnings)
+
 def test_accepts_mapping_and_bool_cold_start(store):
     a = predict(store, BASE).to_dict()
     b = predict(store, {**BASE, "cold_start": False}).to_dict()

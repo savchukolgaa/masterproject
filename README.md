@@ -214,6 +214,9 @@ result.to_dict()      # targets (value, low, high = value ± CV MAE), strict_suc
   predicted with an `interpolated` warning.
 - `cpu_mean` is returned only as a range (`value` is `None`).
 - Strict success is the measured rate per model and task type.
+- Each target (except `cpu_mean`) has an `explanation`: XGBoost native TreeSHAP
+  (`pred_contribs`) per input feature, one-hot columns summed back into the original
+  feature, sorted by absolute contribution; `base_value + sum(contributions) == value`.
 - Warnings and errors carry a stable `code` for UI translation.
 
 ### API (`app/`)
