@@ -80,7 +80,7 @@ Key decisions:
   hard-coded numbers); impossible constraints (`max_ram_mb=1`) -> empty `recommended`,
   every model in `excluded` with `max_ram_mb` in `failed`; `min_strict_success=1.5`
   and negative limits raise `InvalidInput`.
-- [ ] 4. `app/compare_routes.py` + two lines in `app/main.py`. Check:
+- [x] 4. `app/compare_routes.py` + two lines in `app/main.py`. Check:
   new `tests/test_api_compare.py` with `TestClient`: `GET /compare` 200 and 3 rows,
   `?task_type=a_no_tool` works, unknown `task_type` -> 422 in the `{"detail": [...]}`
   format; `POST /recommend` valid, empty result (200, `recommended == []`), extra field
