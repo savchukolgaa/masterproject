@@ -57,10 +57,10 @@ Changes to existing files (kept small; #29 also edits `app/`):
 - Contributions are in the target unit (s, MB), same as `value`.
 
 ## Steps
-- [ ] 1. `src/predictor/explain.py`: dataclasses `FeatureContribution`, `Explanation`,
+- [x] 1. `src/predictor/explain.py`: dataclasses `FeatureContribution`, `Explanation`,
   function `explain_target` and the column-to-feature mapping helper.
   Check: quick call on `models/total_time_s.joblib` with `EXAMPLE_REQUEST`; 7 features.
-- [ ] 2. `tests/test_explain.py` (predictor level, real `models/`):
+- [x] 2. `tests/test_explain.py` (predictor level, real `models/`):
   - additivity: for each XGBoost target and several configs (each model, each task type,
     an interpolated `num_ctx`), `base_value + sum(contributions) == pipe.predict(X)`
     with `pytest.approx(rel=1e-4, abs=1e-3)` (float32 inside xgboost);
