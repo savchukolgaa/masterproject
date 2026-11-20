@@ -9,3 +9,5 @@ masterprosses.md
 results/backups/
 requirements_documents/
 .pytest_cache/
+data_snapshots/uploaded_*.csv
+models/.staging/
