@@ -13,7 +13,8 @@ SECTIONS = ["calculator", "compare", "recommend", "retrain", "about"]
 METADATA = json.loads((Path(__file__).resolve().parents[1] / "models" / "metadata.json")
                       .read_text(encoding="utf-8"))
 # Codes the predictor emits (src/predictor/predict.py, src/predictor/validation.py).
-WARNING_CODES = ["interpolated", "range_only", "near_constant", "no_success_data", "few_runs"]
+WARNING_CODES = ["interpolated", "range_only", "near_constant", "no_success_data", "few_runs",
+                 "no_explanation"]
 ERROR_CODES = ["missing", "unknown_field", "wrong_type", "unseen_model", "unknown_value",
                "excluded_value", "out_of_range"]
 
@@ -87,3 +88,13 @@ def test_no_model_logic_in_page():
     for name, js in page_js().items():
         assert not banned.search(js), f"{name}: {banned.search(js).group()}"
     assert "/predict" in page_js()["api.js"] and "/meta" in page_js()["api.js"]
+
+
+def test_shap_chart_on_page(client):
+    """#27: the calculator has a SHAP card fed by `explanation` from /predict."""
+    assert 'id="shap-card"' in client.get("/").text
+    js = page_js()["calculator.js"]
+    assert "explanation" in js and "renderShap" in js
+    for lang in ("uk", "en"):
+        assert {"shap.title", "shap.caption", "shap.other", "opt.yes", "opt.no",
+                "field.model_size_b"} <= set(load_dict(lang))

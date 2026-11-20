@@ -9,6 +9,7 @@ const FIELDS = ["model", "task_type", "prompt_length", "num_ctx", "concurrent_re
 const KPI_ORDER = ["total_time_s", "ollama_ram_peak_mb", "gpu_mem_peak_mb", "cpu_mean"];
 const BAND_TARGETS = ["total_time_s", "ollama_ram_peak_mb", "gpu_mem_peak_mb"];
 const DIGITS = { s: 1, MB: 0, "%": 0 };
+const SHAP_TOP = 5; // features shown as bars; the rest are summed into one "other" bar
 
 let meta = null;
 let last = null; // {config, result} of the last successful prediction
@@ -233,6 +234,68 @@ function renderBands(targets) {
   }
 }
 
+// Input value as shown next to a feature name (translated where a key exists).
+function featureValue(feature, value) {
+  if (feature === "cold_start") return i18n.t(value ? "opt.yes" : "opt.no");
+  return typeof value === "string" ? optionLabel(feature, value) : String(value);
+}
+
+// One horizontal bar chart per explained target: SHAP contribution of each input
+// feature, as returned by /predict (base_value + sum of contributions = value).
+function renderShap(targets) {
+  const rows = BAND_TARGETS.filter((n) => targets[n] && targets[n].explanation);
+  const box = $("#shap");
+  box.replaceChildren();
+  $("#shap-card").hidden = rows.length === 0;
+  if (!rows.length) return;
+  if (!window.Chart) {
+    box.append(el("p", { class: "sub" }, i18n.t("chart.unavailable")));
+    return;
+  }
+  const [pos, negc, ink, mute, line] = ["--neg", "--acc", "--ink", "--mute", "--line"].map(cssVar);
+  for (const name of rows) {
+    const t = targets[name];
+    const { base_value: base, features } = t.explanation;
+    const shown = features.slice(0, SHAP_TOP);
+    const rest = features.slice(SHAP_TOP);
+    const labels = shown.map((f) => `${fieldLabel(f.feature)} = ${featureValue(f.feature, f.value)}`);
+    const values = shown.map((f) => f.contribution);
+    if (rest.length) {
+      labels.push(i18n.t("shap.other", { n: rest.length }));
+      values.push(rest.reduce((sum, f) => sum + f.contribution, 0));
+    }
+    const caption = i18n.t("shap.caption", {
+      target: i18n.t(`target.${name}`), base: withUnit(base, t.unit), value: withUnit(t.value, t.unit),
+    });
+    const canvas = el("canvas", { role: "img", "aria-label": caption });
+    box.append(el("div", { class: "shap-item" },
+      el("span", {}, caption),
+      el("div", { class: "chart", style: `height: ${labels.length * 26 + 40}px` }, canvas)));
+    charts.push(new window.Chart(canvas, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{ data: values, backgroundColor: values.map((v) => (v >= 0 ? pos : negc)),
+          barPercentage: 0.8, categoryPercentage: 1 }],
+      },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            label: (c) => `${c.raw >= 0 ? "+" : "−"}${withUnit(Math.abs(c.raw), t.unit)}`,
+          } },
+        },
+        scales: {
+          x: { ticks: { color: mute, maxTicksLimit: 6, callback: (v) => fmt(v, t.unit) },
+            grid: { color: (c) => (c.tick.value === 0 ? ink : line) } },
+          y: { ticks: { color: ink }, grid: { display: false } },
+        },
+      },
+    }));
+  }
+}
+
 function warningText(w, config, result) {
   const key = `warn.${w.code}`;
   if (!i18n.has(key)) return w.message;
@@ -257,7 +320,8 @@ function renderResult() {
     ...Object.keys(result.targets).filter((n) => !KPI_ORDER.includes(n))];
   $("#kpis").replaceChildren(...names.map((n) => kpiCard(n, result.targets[n])));
   renderSuccess(config, result.strict_success);
-  renderBands(result.targets);
+  renderBands(result.targets); // destroys the previous charts, so it runs first
+  renderShap(result.targets);
   renderWarnings(config, result);
   $("#calc-empty").hidden = true;
   $("#calc-results").hidden = false;

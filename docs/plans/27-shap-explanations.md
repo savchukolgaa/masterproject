@@ -1,6 +1,6 @@
 # Plan: #27 Add SHAP explanations to /predict and the page
 
-Status: In progress (steps 1-5 done; step 6 waits for #25)
+Status: Implemented
 Issue: #27
 Branch: feature/27-shap-explanations
 
@@ -80,7 +80,7 @@ Changes to existing files (kept small; #29 also edits `app/`):
   `/docs` schema shows the new fields.
 - [x] 5. Docs: `app/README.md` (response example with `explanation`), short note in
   `src/predictor` docstring on native TreeSHAP and range-only targets.
-- [ ] 6. Web page (after #25 is merged; rebase onto `main` first). In the #25 calculator
+- [x] 6. Web page (after #25 is merged; rebase onto `main` first). In the #25 calculator
   result section:
   - one horizontal bar chart (Chart.js, already loaded by #25) per explained target:
     features on the y-axis as `label = value`, bars = contribution, positive and negative
