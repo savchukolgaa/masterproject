@@ -102,12 +102,76 @@
 
     <section id="compare" class="page wrap" hidden>
       <h1 data-i18n="compare.title">Models compared under identical conditions</h1>
-      <p class="card empty" data-i18n="placeholder.compare">This section will appear in a later stage.</p>
+      <p class="sub" data-i18n="compare.intro">Measured runs from the training snapshot, not predictions.</p>
+      <div class="card">
+        <label class="inline"><span data-i18n="field.task_type">Task type</span>
+          <select id="cmp-task"></select>
+        </label>
+        <span class="err" id="cmp-err"></span>
+        <div class="table-wrap" aria-live="polite">
+          <table class="data" id="cmp-table">
+            <thead><tr>
+              <th data-i18n="col.model">Model</th>
+              <th data-i18n="col.n">Runs</th>
+              <th data-i18n="col.success">Strict success</th>
+              <th data-i18n="col.time">Time, s (median / p90)</th>
+              <th data-i18n="col.ram">RAM, MB (median / p90)</th>
+              <th data-i18n="col.gpu">GPU memory, MB (median)</th>
+              <th data-i18n="col.cpu">CPU, % (median)</th>
+              <th data-i18n="col.sps">Success per second</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="compare.chart">Strict success per second (higher is better)</h2>
+        <div class="cmp-chart"><canvas id="cmp-chart" role="img"></canvas></div>
+        <p class="sub" data-i18n="compare.note">Success per second = strict success rate / median time.</p>
+      </div>
     </section>
 
     <section id="recommend" class="page wrap" hidden>
       <h1 data-i18n="recommend.title">Which model fits your resources</h1>
-      <p class="card empty" data-i18n="placeholder.recommend">This section will appear in a later stage.</p>
+      <div class="grid flush">
+        <form id="rec-form" class="card form" novalidate>
+          <h2 data-i18n="rec.constraints">Constraints</h2>
+          <label><span data-i18n="rec.max_ram_mb">Max RAM, MB</span>
+            <input type="number" name="max_ram_mb" min="1" step="any">
+            <span class="err" data-err="max_ram_mb"></span>
+          </label>
+          <label><span data-i18n="rec.max_time_s">Max time, s</span>
+            <input type="number" name="max_time_s" min="1" step="any">
+            <span class="err" data-err="max_time_s"></span>
+          </label>
+          <label><span data-i18n="rec.min_strict_success">Min strict success, %</span>
+            <input type="number" name="min_strict_success" min="0" max="100" step="any">
+            <span class="err" data-err="min_strict_success"></span>
+          </label>
+          <label><span data-i18n="field.task_type">Task type</span>
+            <select name="task_type" id="rec-task"></select>
+            <span class="err" data-err="task_type"></span>
+          </label>
+          <span class="err" data-err="_general"></span>
+          <button type="submit" class="go" data-i18n="rec.submit">Find models</button>
+          <p class="hint" data-i18n="rec.hint">Empty fields are not limited. RAM and time are checked at the 90th percentile of measured runs.</p>
+        </form>
+        <div class="results" aria-live="polite">
+          <p class="card empty" id="rec-empty" data-i18n="rec.empty">Set constraints and press Find models.</p>
+          <div class="card notice" id="rec-none" hidden>
+            <h2 data-i18n="rec.none">No model meets these constraints</h2>
+            <p class="sub" data-i18n="rec.none_hint">Relax a limit. Why each model was excluded:</p>
+          </div>
+          <div class="card" id="rec-list" hidden>
+            <h2 data-i18n="rec.ranked">Suitable models, best success per second first</h2>
+            <ol class="ranked"></ol>
+          </div>
+          <div class="card" id="rec-excluded" hidden>
+            <h2 data-i18n="rec.excluded">Excluded models</h2>
+            <ul class="excluded"></ul>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="retrain" class="page wrap" hidden>

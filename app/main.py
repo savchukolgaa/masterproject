@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import retrain
+from app.compare_routes import router as compare_router
 from app.schemas import (HealthResponse, MetaResponse, PredictRequest, PredictResponse,
                          RetrainResponse)
 from predictor import InvalidInput, ModelStore, load_store, predict
@@ -39,6 +40,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+app.include_router(compare_router)
 
 
 def get_store(request: Request) -> ModelStore:
@@ -120,7 +122,7 @@ def retrain_endpoint(request: Request,
     return RetrainResponse(**result.to_dict())
 
 
-# Web page (static HTML + JS, uk/en). It only renders /meta and /predict.
+# Web page (static HTML + JS, uk/en). It only renders API responses.
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 

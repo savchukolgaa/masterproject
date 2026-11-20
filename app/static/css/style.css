@@ -80,6 +80,23 @@ select[aria-invalid="true"] { border-color: var(--neg); }
 
 footer { padding: 12px 32px; font-size: 12px; color: var(--mute); border-top: 1px solid var(--line); }
 
+/* Comparison and Recommendation (#26) */
+.flush { padding: 0; }
+.inline { display: flex; align-items: center; gap: 10px; max-width: 420px; }
+.inline span { white-space: nowrap; }
+.inline select { margin-top: 0; }
+input[type="number"] { display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
+.table-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right;
+  white-space: nowrap; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th { color: var(--mute); font-weight: 600; }
+.cmp-chart { position: relative; height: 160px; }
+.ranked, .excluded { margin: 0; padding-left: 20px; font-size: 14px; }
+.ranked li + li, .excluded li + li { margin-top: 6px; }
+
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; padding: 16px; }
   .wrap { padding: 16px; }

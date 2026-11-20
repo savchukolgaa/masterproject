@@ -1,13 +1,14 @@
 // Entry point: i18n, hash router, section modules.
 import * as i18n from "./i18n.js";
 import { initCalculator } from "./calculator.js";
+import { initCompare, initRecommend } from "./compare.js";
 
 // Sections from docs/design.md. A later issue fills a section's markup in index.html
 // and registers its init function here (called once, on first show).
 const SECTIONS = {
   calculator: initCalculator,
-  compare: null,
-  recommend: null,
+  compare: initCompare,
+  recommend: initRecommend,
   retrain: null,
   about: null,
 };

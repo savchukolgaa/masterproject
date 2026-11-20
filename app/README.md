@@ -22,6 +22,8 @@ Open http://127.0.0.1:8000/ for the web page (uk/en) or http://127.0.0.1:8000/do
 | GET | `/meta` | models, features, training ranges, per-target CV metrics, snapshot info, versions |
 | POST | `/predict` | per-target `value`, `low`, `high` (± CV MAE), `explanation` (SHAP), `strict_success`, `warnings` |
 | POST | `/retrain` | `source`, `snapshot`, `previous` and `new` metrics per target |
+| GET | `/compare` | per-model table from the snapshot: strict success, time/RAM/GPU/CPU (median, p90), success per second |
+| POST | `/recommend` | models meeting the constraints, ranked by success per second; `excluded` with failed constraints |
 
 Example `/predict` body:
 
@@ -42,6 +44,23 @@ Example `/predict` body:
   without native TreeSHAP (then a `no_explanation` warning is added).
 - In-range values that were not measured (e.g. `num_ctx` 4096) return 200 with an
   `interpolated` warning.
+
+## Comparison and recommendation
+
+Both use the measured snapshot rows (same filter as training), not predictions.
+
+- `GET /compare?task_type=a_no_tool` (`task_type` optional): one row per model, best
+  strict success per second (strict success rate / median time) first.
+- `POST /recommend` body, all fields optional:
+
+  ```json
+  {"max_ram_mb": 4000, "max_time_s": 60, "min_strict_success": 0.8, "task_type": null}
+  ```
+
+  RAM and time limits are checked against the 90th percentile of the runs. When nothing
+  fits, the answer is 200 with `"recommended": []` and every model in `excluded` with the
+  constraints it failed. Non-positive limits, `min_strict_success` outside [0, 1] or an
+  unknown `task_type` return 422 in the same `detail` format.
 
 ## Retraining
 
@@ -69,9 +88,10 @@ app/static/
   index.html           page shell: header, nav, language switch, one <section> per page
   css/style.css        layout and colours (light and dark)
   js/app.js            entry: i18n, hash router (#calculator, #compare, ...)
-  js/api.js            fetch /meta and /predict; parses 422 errors
+  js/api.js            fetch /meta, /predict, /compare, /recommend; parses 422 errors
   js/i18n.js           uk/en dictionaries, t(key, params), language switch
   js/calculator.js     Calculator section
+  js/compare.js        Compare and Recommend sections (#compare, #recommend)
   i18n/uk.json, en.json
   vendor/chart.umd.min.js   Chart.js 4.4.6 (MIT), vendored
 ```
@@ -82,12 +102,16 @@ app/static/
   fallback for unknown codes.
 - Default language is Ukrainian; `?lang=en` or the header switch changes it (saved in
   `localStorage`).
-- Adding a section (Compare, Recommend, Retrain, About): fill its `<section>` in
+- Compare shows the `/compare` table and a Chart.js bar of success per second, filtered by
+  task type. Recommend sends the constraints (success entered in %, sent as a fraction)
+  and shows the ranked list; an empty result shows "no model meets these constraints"
+  with the failed constraint per model.
+- Adding a section (Retrain, About): fill its `<section>` in
   `index.html`, add a module and register its init function in `SECTIONS` in `js/app.js`,
   add keys to both `uk.json` and `en.json` (`tests/test_web.py` checks they match).
 
 ## Tests
 
 ```powershell
-venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_api_retrain.py tests/test_web.py
+venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_api_retrain.py tests/test_api_compare.py tests/test_web.py
 ```
