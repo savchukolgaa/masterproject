@@ -69,7 +69,7 @@ Changes to existing files (kept small; #29 also edits `app/`):
   - sorted by absolute contribution;
   - a non-XGBoost pipeline (small `LinearRegression` pipeline fitted in the test)
     returns `None`.
-- [ ] 3. `src/predictor/predict.py` + `__init__.py`: add `explanation` to
+- [x] 3. `src/predictor/predict.py` + `__init__.py`: add `explanation` to
   `TargetPrediction`, call `explain_target`, `None` for range-only targets, warning
   `no_explanation` when `None` for a non-range-only target.
   Extend `tests/test_predictor.py`: explanations present for time/RAM/GPU, `None` for

@@ -1,5 +1,7 @@
 """Tests of per-prediction TreeSHAP explanations over the real models/."""
 
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 from sklearn.compose import ColumnTransformer
@@ -7,7 +9,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
-from predictor import load_store
+from predictor import load_store, predict
 from predictor.explain import column_features, explain_target
 from predictor.predict import feature_row
 
@@ -58,7 +60,7 @@ def test_model_size_b_not_merged_into_model():
         "model", "model", "task_type", "model_size_b"]
 
 
-def test_non_xgboost_pipeline_returns_none(store):
+def linear_pipeline(store):
     X = pd.concat([feature_row(c, store.metadata) for c in CONFIGS], ignore_index=True)
     features = store.metadata["features"]
     pipe = Pipeline([
@@ -67,4 +69,19 @@ def test_non_xgboost_pipeline_returns_none(store):
             ("num", "passthrough", features["numeric"])])),
         ("model", LinearRegression()),
     ]).fit(X, [1.0, 2.0, 3.0])
+    return pipe, X
+
+
+def test_non_xgboost_pipeline_returns_none(store):
+    pipe, X = linear_pipeline(store)
     assert explain_target(pipe, X.iloc[[0]], store.metadata) is None
+
+
+def test_predict_warns_when_model_has_no_treeshap(store):
+    pipe, _ = linear_pipeline(store)
+    retrained = replace(store, models={**store.models, "total_time_s": pipe})
+    result = predict(retrained, BASE)
+    assert result.targets["total_time_s"].explanation is None
+    assert result.targets["total_time_s"].value is not None
+    no_expl = [w for w in result.warnings if w["code"] == "no_explanation"]
+    assert [w["field"] for w in no_expl] == ["total_time_s"]
