@@ -66,6 +66,7 @@ class RetrainResult:
     previous: dict | None  # target -> metrics of the replaced models
     new: dict            # target -> metrics of the new models
     backup_dir: str
+    snapshot_path: str   # CSV the new models were trained on (for load_store)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -297,4 +298,5 @@ def _retrain(upload, models_dir, backup_dir, snapshot_dir, default_snapshot,
         source=source,
         snapshot={k: snap[k] for k in ("file", "rows_used", "groups_used",
                                        "excluded_num_ctx")},
-        previous=previous, new=metrics(meta), backup_dir=str(backup_dir))
+        previous=previous, new=metrics(meta), backup_dir=str(backup_dir),
+        snapshot_path=str(snapshot))

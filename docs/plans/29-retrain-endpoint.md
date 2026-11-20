@@ -87,7 +87,7 @@ Key decisions:
     still in place, staging dir removed;
   - smoke-check failure -> previous models in place;
   - busy lock -> `RetrainBusy`.
-- [ ] 5. Endpoint wiring (after #24 is merged; follow its app module, store cache
+- [x] 5. Endpoint wiring (after #24 is merged; follow its app module, store cache
   and error mapping):
   - `POST /retrain`, multipart form, optional `file: UploadFile`; no file -> retrain
     from `data_snapshots/experiment_2_snapshot.csv`;
