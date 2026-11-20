@@ -72,7 +72,7 @@ Key decisions:
   Check: `pip install -r requirements.txt`; existing `pytest` still passes.
 - [x] 3. `app/schemas.py` with the request and response models above.
   Check: `PredictRequest.model_json_schema()` lists the 6 fields and the example.
-- [ ] 4. `app/main.py`: lifespan, `get_store`, `/health`, `/meta`, `/predict`,
+- [x] 4. `app/main.py`: lifespan, `get_store`, `/health`, `/meta`, `/predict`,
   `InvalidInput` handler; `app/__init__.py`.
   Check: `uvicorn app.main:app` starts; `/docs` shows the three endpoints with schemas;
   the example request returns 200.
@@ -107,3 +107,6 @@ Key decisions:
   no, only the selected algorithm; candidates stay in `metadata.json` and the thesis.
 - Should a `describe(store)` helper for `/meta` live in the predictor instead of the API?
   - Default: keep the reshaping in `app/main.py`; move it if #23 adds such a helper.
+- Added during implementation: `app/__init__.py` puts `src/` on `sys.path`, because
+  `predictor` lives in `src/` and `uvicorn app.main:app` from the repo root could not
+  import it. Alternative: set `PYTHONPATH=src` (e.g. in the Dockerfile) and drop the shim.
