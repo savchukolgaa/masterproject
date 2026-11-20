@@ -70,11 +70,11 @@ Key decisions:
 ## Steps
 - [x] 1. `src/predictor/store.py`: add `runs` field to `ModelStore`, fill it in
   `load_store`. Check: `pytest tests/test_predictor.py tests/test_api.py` still green.
-- [ ] 2. `src/predictor/compare.py`: `compare()` with the per-model aggregates and the
+- [x] 2. `src/predictor/compare.py`: `compare()` with the per-model aggregates and the
   `task_type` filter. Check: new `tests/test_compare.py` - 3 rows, `n` = 756 each,
   rates match `store.success` aggregated per model, `p90 >= median`, unknown
   `task_type` raises `InvalidInput`.
-- [ ] 3. `recommend()` in the same module. Tests: no constraints -> all 3 ranked by
+- [x] 3. `recommend()` in the same module. Tests: no constraints -> all 3 ranked by
   `success_per_s` desc; `max_ram_mb=2000` keeps only `lfm3:1.7b-q4_K_M`
   (median RAM about 1.4 GB, others 2.7 GB and 6.3 GB; assert via computed p90, not
   hard-coded numbers); impossible constraints (`max_ram_mb=1`) -> empty `recommended`,
