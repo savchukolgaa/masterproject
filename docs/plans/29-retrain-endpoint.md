@@ -45,7 +45,8 @@ Contract with #23 (predictor, not merged; plan on `feature/23-predictor-module`)
 - `retrain(source_csv=None, models_dir="models", backup_dir=..., exclude_num_ctx=[512])
   -> RetrainResult`:
   1. read + `validate_snapshot`; errors -> raise `SchemaError(errors)`, nothing touched;
-  2. uploaded data is written to `data_snapshots/uploaded_snapshot.csv` (gitignored),
+  2. uploaded data is written to `data_snapshots/uploaded_<sha12>.csv` (gitignored,
+     content-hash name so a failed upload never overwrites the live snapshot),
      so `metadata.snapshot.file` points to it and `load_store` finds it;
   3. `train_models.train(csv, staging_dir, exclude)` into a fresh staging dir next to
      `models/` (`models/.staging/`, removed afterwards);
@@ -67,10 +68,10 @@ Key decisions:
   them stays a manual decision.
 
 ## Steps
-- [ ] 1. `src/retrain.py`: `SchemaError`, `validate_snapshot`, `read_upload`.
+- [x] 1. `src/retrain.py`: `SchemaError`, `validate_snapshot`, `read_upload`.
   Check: `validate_snapshot(pd.read_csv("data_snapshots/experiment_2_snapshot.csv",
   encoding="utf-8-sig"))` returns `[]`.
-- [ ] 2. `src/retrain.py`: `retrain`, staging, smoke check, backup/swap,
+- [x] 2. `src/retrain.py`: `retrain`, staging, smoke check, backup/swap,
   `restore_backup`, lock, `RetrainResult.to_dict()` (plain floats, JSON-ready).
   Uses `predictor.load_store/predict` per the #23 contract; if #23 is still unmerged
   when implementing, rebase on it first (no stub of the predictor in this branch).
