@@ -106,7 +106,10 @@ app/static/
   task type. Recommend sends the constraints (success entered in %, sent as a fraction)
   and shows the ranked list; an empty result shows "no model meets these constraints"
   with the failed constraint per model.
-- Adding a section (Retrain, About): fill its `<section>` in
+- About is static content from `docs/design.md` sections 3 and 7: an inline SVG
+  architecture diagram (labels translated through `data-i18n`) and the validity limits.
+  It needs no JS module.
+- Adding a section (Retrain): fill its `<section>` in
   `index.html`, add a module and register its init function in `SECTIONS` in `js/app.js`,
   add keys to both `uk.json` and `en.json` (`tests/test_web.py` checks they match).
 
