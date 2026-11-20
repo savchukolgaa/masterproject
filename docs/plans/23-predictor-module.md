@@ -1,6 +1,6 @@
 # Plan: #23 Add predictor module with tests
 
-Status: Planned
+Status: Implemented
 Issue: #23
 Branch: feature/23-predictor-module
 
@@ -81,7 +81,7 @@ Key decisions:
   - `num_ctx` 4096 -> prediction plus `interpolated` warning;
   - missing field / wrong type -> `InvalidInput`;
   - `validate` called directly returns errors and warnings without predicting.
-- [ ] 6. Short section on the predictor API in `README.md`; status in this plan.
+- [x] 6. Short section on the predictor API in `README.md`; status in this plan.
 
 ## Verification
 - `pytest` passes (existing tests + `tests/test_predictor.py`).
