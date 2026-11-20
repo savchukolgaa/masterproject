@@ -199,6 +199,23 @@ venv\Scripts\python.exe src\train_models.py     # snapshot -> models/*.joblib + 
 - `metadata.json` stores the CV metrics, training ranges, feature list and package
   versions. `cpu_mean` is marked `range_only`.
 
+### Predictor module (`src/predictor`)
+
+```python
+from predictor import Config, InvalidInput, load_store, predict
+
+store = load_store()  # models/ + metadata.json + strict-success rates from the snapshot
+result = predict(store, Config("granite4.1:8b", "b_one_tool", "medium", 2048, 1, 0))
+result.to_dict()      # targets (value, low, high = value ± CV MAE), strict_success, warnings
+```
+
+- Unseen models or values, out-of-range numbers and `num_ctx` 512 raise `InvalidInput`
+  (`.errors`). Values inside the range that were not measured (e.g. `num_ctx` 4096) are
+  predicted with an `interpolated` warning.
+- `cpu_mean` is returned only as a range (`value` is `None`).
+- Strict success is the measured rate per model and task type.
+- Warnings and errors carry a stable `code` for UI translation.
+
 ### Cold-start series (run separately, only when needed)
 
 ```powershell
