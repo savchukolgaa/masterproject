@@ -63,7 +63,7 @@ Key decisions:
 - [x] 1. `src/predictor/store.py`: `ModelStore`, `load_store`, success-rate table.
   Check: in a REPL `load_store()` loads 4 models; success table has 9 rows
   (3 models × 3 task types).
-- [ ] 2. `src/predictor/validation.py`: `validate` with the rules above.
+- [x] 2. `src/predictor/validation.py`: `validate` with the rules above.
   Check: unit tests in step 5.
 - [ ] 3. `src/predictor/predict.py`: `Config`, `TargetPrediction`, `Prediction`,
   `InvalidInput`, `predict`. Build the one-row DataFrame with `FEATURES` order from
