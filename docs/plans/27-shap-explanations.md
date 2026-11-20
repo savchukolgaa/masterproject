@@ -1,6 +1,6 @@
 # Plan: #27 Add SHAP explanations to /predict and the page
 
-Status: Planned
+Status: In progress (steps 1-5 done; step 6 waits for #25)
 Issue: #27
 Branch: feature/27-shap-explanations
 
