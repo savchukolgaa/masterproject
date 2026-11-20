@@ -10,6 +10,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODELS_DIR = ROOT / "models"
 DEFAULT_SNAPSHOT_DIR = ROOT / "data_snapshots"
+RUN_COLUMNS = ["model", "task_type", "total_time_s", "ollama_ram_peak_mb", "gpu_mem_peak_mb",
+               "cpu_mean", "success_strict"]
 
 
 @dataclass(frozen=True)
@@ -19,6 +21,7 @@ class ModelStore:
     metadata: dict
     models: dict          # target name -> fitted sklearn Pipeline
     success: pd.DataFrame  # columns: model, task_type, rate, n
+    runs: pd.DataFrame | None = None  # measured snapshot rows used for training (RUN_COLUMNS)
 
 
 def success_table(snapshot: pd.DataFrame, exclude_num_ctx: list[int]) -> pd.DataFrame:
@@ -39,5 +42,7 @@ def load_store(models_dir: Path | str = DEFAULT_MODELS_DIR,
     if snapshot is None:
         snapshot = DEFAULT_SNAPSHOT_DIR / metadata["snapshot"]["file"]
     df = pd.read_csv(snapshot, encoding="utf-8-sig")
-    success = success_table(df, metadata["snapshot"]["excluded_num_ctx"])
-    return ModelStore(metadata=metadata, models=models, success=success)
+    excluded = metadata["snapshot"]["excluded_num_ctx"]
+    success = success_table(df, excluded)
+    runs = df.loc[~df["num_ctx"].isin(excluded), RUN_COLUMNS].reset_index(drop=True)
+    return ModelStore(metadata=metadata, models=models, success=success, runs=runs)

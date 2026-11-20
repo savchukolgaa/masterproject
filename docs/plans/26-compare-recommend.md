@@ -68,7 +68,7 @@ Key decisions:
 - Ranking metric: strict success rate / median `total_time_s` (higher is better).
 
 ## Steps
-- [ ] 1. `src/predictor/store.py`: add `runs` field to `ModelStore`, fill it in
+- [x] 1. `src/predictor/store.py`: add `runs` field to `ModelStore`, fill it in
   `load_store`. Check: `pytest tests/test_predictor.py tests/test_api.py` still green.
 - [ ] 2. `src/predictor/compare.py`: `compare()` with the per-model aggregates and the
   `task_type` filter. Check: new `tests/test_compare.py` - 3 rows, `n` = 756 each,
