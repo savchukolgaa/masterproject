@@ -1,4 +1,8 @@
-"""Predictions with error bands, strict-success estimate and warnings."""
+"""Predictions with error bands, SHAP explanations, strict-success estimate and warnings.
+
+Explanations use XGBoost's native TreeSHAP (see `predictor.explain`). Range-only targets
+get none, because base value + contributions would reveal the hidden value.
+"""
 
 from dataclasses import asdict, dataclass, field
 from typing import Mapping

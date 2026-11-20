@@ -78,7 +78,7 @@ Changes to existing files (kept small; #29 also edits `app/`):
   `TargetOut.explanation`. Extend `tests/test_api.py`: `/predict` returns `explanation`
   per target, base + contributions == `value` (approx), `cpu_mean.explanation is None`;
   `/docs` schema shows the new fields.
-- [ ] 5. Docs: `app/README.md` (response example with `explanation`), short note in
+- [x] 5. Docs: `app/README.md` (response example with `explanation`), short note in
   `src/predictor` docstring on native TreeSHAP and range-only targets.
 - [ ] 6. Web page (after #25 is merged; rebase onto `main` first). In the #25 calculator
   result section:
