@@ -76,7 +76,7 @@ Key decisions:
   `InvalidInput` handler; `app/__init__.py`.
   Check: `uvicorn app.main:app` starts; `/docs` shows the three endpoints with schemas;
   the example request returns 200.
-- [ ] 5. `tests/test_api.py`:
+- [x] 5. `tests/test_api.py`:
   - `/health` -> 200, `status == "ok"`, 4 targets;
   - `/meta` -> 200, 3 models, `training_ranges.num_ctx` = 2048..8192,
     `cpu_mean.range_only` true, versions present;
@@ -110,3 +110,5 @@ Key decisions:
 - Added during implementation: `app/__init__.py` puts `src/` on `sys.path`, because
   `predictor` lives in `src/` and `uvicorn app.main:app` from the repo root could not
   import it. Alternative: set `PYTHONPATH=src` (e.g. in the Dockerfile) and drop the shim.
+- Starlette warns that `httpx` with its TestClient is deprecated in favour of `httpx2`. -
+  Default: keep `httpx` (tests pass); switch when the warning becomes an error.
