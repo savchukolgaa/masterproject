@@ -1,6 +1,6 @@
 # Plan: #29 Add /retrain with schema validation
 
-Status: Planned
+Status: In progress (steps 1-4 done; steps 5-7 wait for #24)
 Issue: #29
 Branch: feature/29-retrain-endpoint
 
@@ -103,6 +103,7 @@ Key decisions:
   in `/docs` (`/openapi.json`).
 - [ ] 7. Docs: short "Retraining" section in `README.md` (input schema, backup
   location, how to restore); update `app/README.md` endpoint list; plan status.
+  `README.md` section done; `app/README.md` and status wait for step 5.
 
 ## Verification
 - `pytest` passes (existing tests + `tests/test_retrain.py` + `tests/test_api_retrain.py`).
@@ -123,4 +124,7 @@ Key decisions:
   models)? - Default: yes, as the issue asks; useful as a reset.
 - Quality gate (refuse new models if R² drops a lot vs. previous)? - Default: no gate,
   but the response shows previous and new metrics side by side.
+- Rebased on `main` after #23 was merged; `retrain` takes the upload as bytes
+  (`retrain(upload=None, ...)`), not a path. - Default: keep; the endpoint passes
+  `await file.read()`.
 - Auth for `/retrain` (it overwrites models). - Default: none; the app runs locally.
