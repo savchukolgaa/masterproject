@@ -1,6 +1,6 @@
 # Plan: #24 Add FastAPI service: /health, /meta, /predict
 
-Status: Planned
+Status: Implemented
 Issue: #24
 Branch: feature/24-fastapi-service
 
@@ -88,7 +88,7 @@ Key decisions:
     extra field (`model_size_b`); each `detail[*].loc` names the bad field;
   - `/openapi.json` contains `/health`, `/meta`, `/predict`.
   Check: `pytest tests/test_api.py`.
-- [ ] 6. Docs: run instructions in `app/README.md` and `README.md`; set Status in this plan.
+- [x] 6. Docs: run instructions in `app/README.md` and `README.md`; set Status in this plan.
 
 ## Verification
 - `pytest` passes (all tests, including `tests/test_api.py`).
