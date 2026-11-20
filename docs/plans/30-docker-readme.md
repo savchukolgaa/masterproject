@@ -67,7 +67,7 @@ Make the app reproducible with one command and documented for a portfolio demo.
 - [ ] 6. Check retrain in the container: `curl.exe -X POST http://127.0.0.1:8000/retrain`
   returns 200; after `docker compose restart` `/meta` shows the new training info.
   `docker compose down -v` resets to the image models.
-- [ ] 7. Add `tests/test_docker.py` (no Docker needed): parse `.dockerignore` and assert
+- [x] 7. Add `tests/test_docker.py` (no Docker needed): parse `.dockerignore` and assert
   `*.db`, `results/`, `data/`, `*.log`, `results/exports/` are excluded and
   `models/`, `src/`, `app/` are included; assert pins in `requirements-app.txt` match
   `models/metadata.json` versions. Check: `pytest tests/test_docker.py`.
