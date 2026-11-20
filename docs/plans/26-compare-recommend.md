@@ -1,6 +1,6 @@
 # Plan: #26 Add /compare and /recommend endpoints and pages
 
-Status: In progress (API done; page step 6 waits for #25)
+Status: Implemented
 Issue: #26
 Branch: feature/26-compare-recommend
 
@@ -87,7 +87,7 @@ Key decisions:
   -> 422, bad range -> 422. Both endpoints appear in `/openapi.json`.
 - [x] 5. Docs: `app/README.md` endpoint table and example bodies; mark step 6 in
   `docs/design.md:116` only if the design doc tracks status (otherwise leave it).
-- [ ] 6. Web page (blocked on #25 merge; rebase onto `main` first): add Comparison
+- [x] 6. Web page (after #25 merge; rebased onto `main`): add Comparison
   (table, optional task filter, Chart.js bar of success per second) and Recommendation
   (form: max RAM, max time, min strict success, task type; ranked list) sections to the
   #25 page, following its section/i18n/fetch helpers. Empty result shows a translated
@@ -115,3 +115,7 @@ Key decisions:
   shared `InvalidInput` handler, so `loc` is `["body", "task_type"]` although it is a
   query parameter - acceptable (the page reads `type`/`msg`); change the handler later if
   needed. `/recommend` numbers are strict JSON numbers (strings rejected), like `/predict`.
+- Page (step 6): one module `app/static/js/compare.js` for both sections (keeps
+  `calculator.js` untouched); its small `el`/number helpers duplicate the calculator's
+  instead of refactoring #25 code. The success limit is entered in percent and sent as a
+  fraction (unit conversion only).

@@ -82,9 +82,10 @@ app/static/
   index.html           page shell: header, nav, language switch, one <section> per page
   css/style.css        layout and colours (light and dark)
   js/app.js            entry: i18n, hash router (#calculator, #compare, ...)
-  js/api.js            fetch /meta and /predict; parses 422 errors
+  js/api.js            fetch /meta, /predict, /compare, /recommend; parses 422 errors
   js/i18n.js           uk/en dictionaries, t(key, params), language switch
   js/calculator.js     Calculator section
+  js/compare.js        Compare and Recommend sections (#compare, #recommend)
   i18n/uk.json, en.json
   vendor/chart.umd.min.js   Chart.js 4.4.6 (MIT), vendored
 ```
@@ -95,7 +96,11 @@ app/static/
   fallback for unknown codes.
 - Default language is Ukrainian; `?lang=en` or the header switch changes it (saved in
   `localStorage`).
-- Adding a section (Compare, Recommend, Retrain, About): fill its `<section>` in
+- Compare shows the `/compare` table and a Chart.js bar of success per second, filtered by
+  task type. Recommend sends the constraints (success entered in %, sent as a fraction)
+  and shows the ranked list; an empty result shows "no model meets these constraints"
+  with the failed constraint per model.
+- Adding a section (Retrain, About): fill its `<section>` in
   `index.html`, add a module and register its init function in `SECTIONS` in `js/app.js`,
   add keys to both `uk.json` and `en.json` (`tests/test_web.py` checks they match).
 

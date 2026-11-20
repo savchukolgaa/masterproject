@@ -47,7 +47,8 @@ def test_index_not_in_api_schema(client):
 
 
 @pytest.mark.parametrize("path", ["/static/css/style.css", "/static/js/app.js",
-                                  "/static/js/calculator.js", "/static/vendor/chart.umd.min.js",
+                                  "/static/js/calculator.js",
+                                  "/static/js/compare.js", "/static/vendor/chart.umd.min.js",
                                   "/static/i18n/uk.json", "/static/i18n/en.json"])
 def test_static_files_served(client, path):
     assert client.get(path).status_code == 200
@@ -87,3 +88,18 @@ def test_no_model_logic_in_page():
     for name, js in page_js().items():
         assert not banned.search(js), f"{name}: {banned.search(js).group()}"
     assert "/predict" in page_js()["api.js"] and "/meta" in page_js()["api.js"]
+
+
+def test_compare_and_recommend_wired():
+    """#26: both sections have markup, a module and translated constraint names."""
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    assert 'id="cmp-table"' in html and 'id="rec-form"' in html and 'id="rec-none"' in html
+    assert "placeholder.compare" not in html and "placeholder.recommend" not in html
+    js = page_js()
+    assert "/compare" in js["api.js"] and "/recommend" in js["api.js"]
+    assert "initCompare" in js["app.js"] and "initRecommend" in js["app.js"]
+    needed = {f"rec.failed.{c}" for c in ("max_ram_mb", "max_time_s", "min_strict_success")}
+    needed |= {"rec.err.out_of_range", "rec.err.wrong_type", "rec.none"}
+    for lang in ("uk", "en"):
+        missing = needed - set(load_dict(lang))
+        assert not missing, f"{lang}: {sorted(missing)}"

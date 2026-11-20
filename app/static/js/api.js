@@ -36,3 +36,13 @@ export const predict = (config) => request("/predict", {
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(config),
 });
+
+// Measured comparison and recommendation (#26).
+export const getCompare = (taskType) =>
+  request(taskType ? `/compare?task_type=${encodeURIComponent(taskType)}` : "/compare");
+
+export const recommend = (constraints) => request("/recommend", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(constraints),
+});

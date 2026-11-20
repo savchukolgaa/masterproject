@@ -122,7 +122,7 @@ def retrain_endpoint(request: Request,
     return RetrainResponse(**result.to_dict())
 
 
-# Web page (static HTML + JS, uk/en). It only renders /meta and /predict.
+# Web page (static HTML + JS, uk/en). It only renders API responses.
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
