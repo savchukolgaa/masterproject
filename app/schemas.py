@@ -93,3 +93,19 @@ class MetaResponse(BaseModel):
     targets: dict[str, TargetMeta]
     snapshot: SnapshotMeta
     versions: dict[str, str]
+
+
+class RetrainMetrics(BaseModel):
+    algorithm: str
+    r2: float
+    mae: float
+    rmse: float
+    n_rows: int
+    range_only: bool
+
+
+class RetrainResponse(BaseModel):
+    source: str  # "snapshot" (committed snapshot) or "upload"
+    snapshot: SnapshotMeta
+    previous: dict[str, RetrainMetrics] | None  # metrics of the replaced models
+    new: dict[str, RetrainMetrics]

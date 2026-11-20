@@ -225,6 +225,29 @@ venv\Scripts\python.exe -m uvicorn app.main:app --reload
 Web page (calculator, uk/en) at http://127.0.0.1:8000/, interactive API docs at
 http://127.0.0.1:8000/docs. See [app/README.md](app/README.md).
 
+### Retraining (`src/retrain.py`)
+
+```python
+from retrain import retrain, restore_backup
+
+retrain()                                 # from data_snapshots/experiment_2_snapshot.csv
+retrain(open("my_snapshot.csv", "rb").read())  # from a CSV with the snapshot schema
+restore_backup()                          # put the previous models back
+```
+
+- The CSV must have exactly the snapshot columns (see `build_snapshot.SNAPSHOT_COLUMNS`).
+  Only the measured models, known task types and prompt lengths are accepted. Integer
+  columns must hold integers and targets must be >= 0. At least 50 groups are needed
+  after `num_ctx` 512 is excluded. Otherwise `SchemaError` (`.errors`) is raised and
+  nothing changes.
+- Training runs in `models/.staging/`. The new models must load and predict finite
+  values before they replace the live ones.
+- The previous models are copied to `results/backups/models_previous/` (one generation).
+  If the swap fails, they are restored.
+- Uploaded snapshots are saved as `data_snapshots/uploaded_<hash>.csv` (gitignored).
+- The result holds the previous and the new metrics for each target.
+- Over HTTP: `POST /retrain` (see [app/README.md](app/README.md)).
+
 ### Cold-start series (run separately, only when needed)
 
 ```powershell

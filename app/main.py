@@ -7,11 +7,13 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, File, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.schemas import HealthResponse, MetaResponse, PredictRequest, PredictResponse
+import retrain
+from app.schemas import (HealthResponse, MetaResponse, PredictRequest, PredictResponse,
+                         RetrainResponse)
 from predictor import InvalidInput, ModelStore, load_store, predict
 from predictor.predict import UNITS
 from predictor.store import DEFAULT_MODELS_DIR
@@ -22,7 +24,11 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load once; fail at startup if models are missing (no half-working service).
-    app.state.store = load_store(os.environ.get("MODELS_DIR", DEFAULT_MODELS_DIR))
+    app.state.models_dir = Path(os.environ.get("MODELS_DIR", DEFAULT_MODELS_DIR))
+    app.state.backup_dir = Path(os.environ.get("BACKUP_DIR", retrain.DEFAULT_BACKUP_DIR))
+    app.state.snapshot_dir = Path(os.environ.get("SNAPSHOT_DIR",
+                                                 retrain.DEFAULT_SNAPSHOT_DIR))
+    app.state.store = load_store(app.state.models_dir)
     yield
 
 
@@ -78,6 +84,40 @@ def meta(store: ModelStore = Depends(get_store)) -> MetaResponse:
 def predict_endpoint(request: PredictRequest,
                      store: ModelStore = Depends(get_store)) -> PredictResponse:
     return PredictResponse(**predict(store, request.to_config()).to_dict())
+
+
+@app.exception_handler(retrain.SchemaError)
+async def schema_error_handler(request: Request, exc: retrain.SchemaError) -> JSONResponse:
+    detail = [{"loc": ["body", "file"], "msg": e, "type": "schema"} for e in exc.errors]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
+@app.exception_handler(retrain.RetrainBusy)
+async def busy_handler(request: Request, exc: retrain.RetrainBusy) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(retrain.RetrainError)
+async def retrain_error_handler(request: Request, exc: retrain.RetrainError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
+@app.post("/retrain", response_model=RetrainResponse,
+          responses={409: {"description": "Another retrain is running"},
+                     422: {"description": "The CSV does not match the snapshot schema; "
+                                          "previous models stay in use"},
+                     500: {"description": "Training failed; previous models stay in use"}})
+def retrain_endpoint(request: Request,
+                     file: UploadFile | None = File(None, description=(
+                         "CSV with the snapshot columns. Without a file the committed "
+                         "snapshot is used."))) -> RetrainResponse:
+    """Retrain all models (takes minutes). The live models are replaced only on success."""
+    state = request.app.state
+    upload = file.file.read() if file is not None else None
+    result = retrain.retrain(upload, models_dir=state.models_dir,
+                             backup_dir=state.backup_dir, snapshot_dir=state.snapshot_dir)
+    state.store = load_store(state.models_dir, snapshot=result.snapshot_path)
+    return RetrainResponse(**result.to_dict())
 
 
 # Web page (static HTML + JS, uk/en). It only renders /meta and /predict.
