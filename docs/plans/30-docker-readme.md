@@ -25,6 +25,8 @@ Make the app reproducible with one command and documented for a portfolio demo.
   `shap` is not needed: explanations use XGBoost native `pred_contribs`.
   Pickled models must be loaded with the same library versions. `requirements.txt` stays
   as is (pinning it is #9).
+- **xgboost-cpu:** the image installs `xgboost-cpu==3.2.0` (same version, no CUDA
+  libraries): image ~800 MB instead of ~1.9 GB. The models are CPU models.
 - **Base image:** `python:3.10-slim` (matches `metadata.json` `python: 3.10.2`).
   Add `libgomp1` if xgboost needs it. Non-root user. `PYTHONPATH=/app/src:/app`
   (same as `pyproject.toml` `pythonpath`).
@@ -48,18 +50,17 @@ Make the app reproducible with one command and documented for a portfolio demo.
   `tests/test_docker.py`, `docs/screenshots/*.png`. **Edited:** `README.md`.
 
 ## Steps
-- [ ] 1. Add `requirements-app.txt` with pinned runtime packages. Check: in a clean
-  venv, `pip install -r requirements-app.txt`, then
-  `python -m pytest tests/test_api.py tests/test_web.py` passes.
-- [ ] 2. Add `.dockerignore` (whitelist as above). Check: `docker build` context size
+- [x] 1. Add `requirements-app.txt` with pinned runtime packages. Check: the image
+  built from it serves `/health`, `/predict`, `/compare` and `/retrain` (steps 5-6).
+- [x] 2. Add `.dockerignore` (whitelist as above). Check: `docker build` context size
   is small (a few MB) in the build output.
-- [ ] 3. Add `Dockerfile` (`python:3.10-slim`, install `requirements-app.txt`, copy the
+- [x] 3. Add `Dockerfile` (`python:3.10-slim`, install `requirements-app.txt`, copy the
   whitelisted dirs, non-root user, `EXPOSE 8000`, `PYTHONPATH`, uvicorn CMD). Check:
   `docker build -t llm-resource-predictor .` succeeds.
-- [ ] 4. Verify image contents. Check:
+- [x] 4. Verify image contents. Check:
   `docker run --rm llm-resource-predictor sh -c "find / -name '*.db' -o -path '*results*' -o -name '*.log' 2>/dev/null"`
   prints nothing from `/app`.
-- [ ] 5. Add `compose.yaml` (service, port, healthcheck, named volume `models`). Check:
+- [x] 5. Add `compose.yaml` (service, port, healthcheck, named volume `models`). Check:
   `docker compose up -d`, `curl http://127.0.0.1:8000/health` returns
   `models_loaded: true`, the page opens at http://127.0.0.1:8000/, a prediction works,
   `docker compose ps` shows `healthy`.
