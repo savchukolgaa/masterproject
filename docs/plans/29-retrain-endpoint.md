@@ -1,6 +1,6 @@
 # Plan: #29 Add /retrain with schema validation
 
-Status: In progress (steps 1-4 done; steps 5-7 wait for #24)
+Status: Implemented
 Issue: #29
 Branch: feature/29-retrain-endpoint
 
@@ -101,9 +101,8 @@ Key decisions:
   overridden to `tmp_path`, fast grids): valid upload -> 200 + metrics and `/meta`
   shows the new snapshot; wrong schema -> 422 and `/meta` unchanged; route is listed
   in `/docs` (`/openapi.json`).
-- [ ] 7. Docs: short "Retraining" section in `README.md` (input schema, backup
+- [x] 7. Docs: short "Retraining" section in `README.md` (input schema, backup
   location, how to restore); update `app/README.md` endpoint list; plan status.
-  `README.md` section done; `app/README.md` and status wait for step 5.
 
 ## Verification
 - `pytest` passes (existing tests + `tests/test_retrain.py` + `tests/test_api_retrain.py`).
@@ -127,4 +126,7 @@ Key decisions:
 - Rebased on `main` after #23 was merged; `retrain` takes the upload as bytes
   (`retrain(upload=None, ...)`), not a path. - Default: keep; the endpoint passes
   `await file.read()`.
+- The endpoint is a sync `def` (runs in the threadpool, so the event loop stays free
+  during training). `BACKUP_DIR` and `SNAPSHOT_DIR` env vars were added next to
+  `MODELS_DIR` so tests never touch the real dirs. - Default: keep.
 - Auth for `/retrain` (it overwrites models). - Default: none; the app runs locally.

@@ -245,6 +245,7 @@ restore_backup()                          # put the previous models back
   If the swap fails, they are restored.
 - Uploaded snapshots are saved as `data_snapshots/uploaded_<hash>.csv` (gitignored).
 - The result holds the previous and the new metrics for each target.
+- Over HTTP: `POST /retrain` (see [app/README.md](app/README.md)).
 
 ### Cold-start series (run separately, only when needed)
 
