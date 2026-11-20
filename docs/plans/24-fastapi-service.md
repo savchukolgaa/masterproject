@@ -70,7 +70,7 @@ Key decisions:
 - [x] 2. Dependencies: `fastapi`, `uvicorn[standard]`, `httpx` in `requirements.txt`;
   `pythonpath = ["src", "."]` in `pyproject.toml`.
   Check: `pip install -r requirements.txt`; existing `pytest` still passes.
-- [ ] 3. `app/schemas.py` with the request and response models above.
+- [x] 3. `app/schemas.py` with the request and response models above.
   Check: `PredictRequest.model_json_schema()` lists the 6 fields and the example.
 - [ ] 4. `app/main.py`: lifespan, `get_store`, `/health`, `/meta`, `/predict`,
   `InvalidInput` handler; `app/__init__.py`.
