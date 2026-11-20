@@ -1,6 +1,6 @@
 # Plan: #25 Add web page calculator with uk/en switch
 
-Status: Planned
+Status: Implemented
 Issue: #25
 Branch: feature/25-web-calculator
 
@@ -84,31 +84,31 @@ Key decisions:
 - ES modules (`<script type="module">`), no bundler.
 
 ## Steps
-- [ ] 1. Static serving: `app/main.py` mounts `app/static`, `GET /` returns
+- [x] 1. Static serving: `app/main.py` mounts `app/static`, `GET /` returns
   `index.html`; create a minimal `app/static/index.html`.
   Check: `uvicorn app.main:app`, `/` returns 200 HTML, `/static/...` serves files,
   `/docs` unchanged (no `/` in schema); existing `pytest tests/test_api.py` passes.
-- [ ] 2. Page shell: header (title, nav with 5 sections, `uk | en`), hash router in
+- [x] 2. Page shell: header (title, nav with 5 sections, `uk | en`), hash router in
   `app.js`, four placeholder sections, `style.css`.
   Check: clicking nav switches sections; `#retraining` deep link opens that section.
-- [ ] 3. i18n: `i18n.js`, `uk.json`, `en.json` with keys for the shell; language
+- [x] 3. i18n: `i18n.js`, `uk.json`, `en.json` with keys for the shell; language
   detection and persistence.
   Check: switch changes every label in header and placeholders; reload keeps language.
-- [ ] 4. Calculator form from `/meta` (`api.js`, `calculator.js`), validity-limits panel.
+- [x] 4. Calculator form from `/meta` (`api.js`, `calculator.js`), validity-limits panel.
   Check: options match `models/metadata.json`; `num_ctx` min/max 2048/8192;
   limits panel shows measured models and excluded `num_ctx` 512.
-- [ ] 5. Predict and results: cards with value, band, unit, R²/MAE; cpu range-only;
+- [x] 5. Predict and results: cards with value, band, unit, R²/MAE; cpu range-only;
   strict success; translated warnings; 422 errors shown at the fields.
   Check: example config (`granite4.1:8b`, `b_one_tool`, `medium`, 2048, 1, 0) shows
   4 targets; `num_ctx` 4096 shows the `interpolated` warning; `num_ctx` 512 typed
   manually (bypassing `min`) shows the server error at the field.
-- [ ] 6. Chart.js: vendor `chart.umd.min.js`; band chart in the results; re-render on
+- [x] 6. Chart.js: vendor `chart.umd.min.js`; band chart in the results; re-render on
   language switch.
   Check: bars match `low/high/value` of the response; labels change with language.
-- [ ] 7. Complete translations: every `data-i18n` key and every option/warning code
+- [x] 7. Complete translations: every `data-i18n` key and every option/warning code
   present in both `uk.json` and `en.json`.
   Check: test from step 8 passes; manual pass in both languages with no raw keys.
-- [ ] 8. `tests/test_web.py`:
+- [x] 8. `tests/test_web.py`:
   - `GET /` -> 200, `text/html`, contains the five section ids and the language switch;
   - `/static/i18n/uk.json` and `en.json` load, are valid JSON, have identical key sets;
   - every `data-i18n` key in `index.html` exists in both dictionaries;
@@ -118,7 +118,7 @@ Key decisions:
     `joblib|sklearn|xgboost|predict_proba` and do not hard-code training ranges
     (e.g. no `8192`, `2048` literals).
   Check: `pytest` passes.
-- [ ] 9. Docs: `app/README.md` (page URL, file layout, how to add a section),
+- [x] 9. Docs: `app/README.md` (page URL, file layout, how to add a section),
   `README.md` run line; set Status in this plan.
 
 ## Verification
@@ -143,3 +143,32 @@ Key decisions:
   follow-up issue, this plan only reserves the placeholder section.
 - Label `app` says "Streamlit app" but design chose static HTML + JS. - Default: keep
   the label, ignore the outdated description.
+
+## Changes during implementation
+The user supplied a design mockup (Calculator, Compare, Recommend screens). The page
+follows its layout (header with logo, nav and UK/EN switch; form card left; four KPI
+cards, strict-success bar and warnings card right; hardware footer) and its colours.
+Deviations from the plan above and from the mockup:
+- Section ids follow the mockup nav: `calculator`, `compare`, `recommend`, `retrain`,
+  `about` (plan had `comparison`, `recommendation`, `retraining`).
+- Default language is Ukrainian (CLAUDE.md: app UI in Ukrainian), not the browser
+  language; `?lang=` and `localStorage` still override it.
+- `num_ctx` and `concurrent_requests` are selects (as in the mockup), not number inputs:
+  measured values plus in-range unmeasured ones (num_ctx powers of two, concurrency
+  integers) marked "(warning)"; all built from `/meta`, excluded `num_ctx` never offered.
+  A 512 request is still rejected by the server and shown at the field (checked by
+  injecting the option in the browser).
+- Warning codes are the real API codes (`interpolated`, `range_only`, `near_constant`,
+  `no_success_data`, `few_runs`), not the mockup's illustrative `CPU_RANGE_ONLY`,
+  `GPU_CONSTANT`, `CTX_4096`; renaming them would change the #23/#24 API contract.
+- The mockup's SHAP card is left out: `/predict` has no SHAP yet (phase 2,
+  `docs/design.md` section 8, item 7). The chart card in its place shows the error
+  bands (Chart.js floating bar per target, value as a dot).
+- Compare and Recommend screens are placeholders: there are no `/compare` and
+  `/recommend` endpoints yet (phase 2, item 6), and computing them in the page would
+  break "no model logic". Their headings match the mockup.
+- KPI cards show `± MAE` (the band from the API) plus R² and MAE, so model quality is
+  next to every result (`docs/design.md` F5).
+- The worktree has no `venv/`; checks used the main checkout's venv. ruff is not
+  installed (not in `requirements.txt`), so it was skipped.
+

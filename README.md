@@ -222,7 +222,8 @@ result.to_dict()      # targets (value, low, high = value ± CV MAE), strict_suc
 venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Interactive docs at http://127.0.0.1:8000/docs. See [app/README.md](app/README.md).
+Web page (calculator, uk/en) at http://127.0.0.1:8000/, interactive API docs at
+http://127.0.0.1:8000/docs. See [app/README.md](app/README.md).
 
 ### Cold-start series (run separately, only when needed)
 

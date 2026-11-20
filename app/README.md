@@ -11,7 +11,7 @@ FastAPI application and the static web page (HTML + JavaScript, uk/en).
 venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs. Models are loaded once at startup from `models/`
+Open http://127.0.0.1:8000/ for the web page (uk/en) or http://127.0.0.1:8000/docs for the API. Models are loaded once at startup from `models/`
 (override with the `MODELS_DIR` environment variable); startup fails if they are missing.
 
 ## Endpoints
@@ -36,8 +36,35 @@ Example `/predict` body:
 - In-range values that were not measured (e.g. `num_ctx` 4096) return 200 with an
   `interpolated` warning.
 
+## Web page
+
+Static HTML + vanilla JS (ES modules) + Chart.js, no build step, served from `app/static/`
+by the same app (`GET /` -> `index.html`, files under `/static/`).
+
+```
+app/static/
+  index.html           page shell: header, nav, language switch, one <section> per page
+  css/style.css        layout and colours (light and dark)
+  js/app.js            entry: i18n, hash router (#calculator, #compare, ...)
+  js/api.js            fetch /meta and /predict; parses 422 errors
+  js/i18n.js           uk/en dictionaries, t(key, params), language switch
+  js/calculator.js     Calculator section
+  i18n/uk.json, en.json
+  vendor/chart.umd.min.js   Chart.js 4.4.6 (MIT), vendored
+```
+
+- The page has no model logic: the form is built from `/meta` (training ranges) and every
+  number shown comes from `/predict` unchanged.
+- Warnings and errors are translated by their `code`; the API's English message is the
+  fallback for unknown codes.
+- Default language is Ukrainian; `?lang=en` or the header switch changes it (saved in
+  `localStorage`).
+- Adding a section (Compare, Recommend, Retrain, About): fill its `<section>` in
+  `index.html`, add a module and register its init function in `SECTIONS` in `js/app.js`,
+  add keys to both `uk.json` and `en.json` (`tests/test_web.py` checks they match).
+
 ## Tests
 
 ```powershell
-venv\Scripts\python.exe -m pytest tests/test_api.py
+venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_web.py
 ```
