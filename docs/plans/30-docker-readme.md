@@ -1,6 +1,6 @@
 # Plan: #30 Add Dockerfile, compose and README with screenshots
 
-Status: Planned
+Status: Implemented (except step 9: screenshots wait for #28)
 Issue: #30
 Branch: feature/30-docker-readme
 
@@ -64,7 +64,7 @@ Make the app reproducible with one command and documented for a portfolio demo.
   `docker compose up -d`, `curl http://127.0.0.1:8000/health` returns
   `models_loaded: true`, the page opens at http://127.0.0.1:8000/, a prediction works,
   `docker compose ps` shows `healthy`.
-- [ ] 6. Check retrain in the container: `curl.exe -X POST http://127.0.0.1:8000/retrain`
+- [x] 6. Check retrain in the container: `curl.exe -X POST http://127.0.0.1:8000/retrain`
   returns 200; after `docker compose restart` `/meta` shows the new training info.
   `docker compose down -v` resets to the image models.
 - [x] 7. Add `tests/test_docker.py` (no Docker needed): parse `.dockerignore` and assert
@@ -77,7 +77,7 @@ Make the app reproducible with one command and documented for a portfolio demo.
   (measured models only, one laptop, CPU mean as range only, GPU memory almost constant,
   `num_ctx` 512 excluded). Update "Project Structure" with the new files. Check:
   links resolve; no calendar dates.
-- [ ] 9. **Last, after #26 (PR #39) and #28 are merged:** rebase on `origin/main`, take
+- [ ] 9. **Last, after #26 (PR #39, merged) and #28 are merged:** rebase on `origin/main`, take
   screenshots of Calculator (with SHAP), Compare, Recommend and About in uk and one in en,
   from the Docker-run app. Save to `docs/screenshots/` (PNG, width ~1280, each < 300 KB),
   embed in README. Update `app/README.md` with a one-line Docker pointer if still useful.
@@ -102,3 +102,6 @@ Make the app reproducible with one command and documented for a portfolio demo.
   deployment).
 - Leave out `shap` from the image? - **Yes**; no runtime module imports it (only
   `src/shap_exp2.py`). If a test or import fails without it, add it back.
+- Retrain in the container takes about 15 minutes (4 targets, grouped CV). `/retrain`
+  returned 200, the new models were written to the volume and loaded after
+  `docker compose restart`.

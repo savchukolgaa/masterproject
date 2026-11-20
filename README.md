@@ -23,7 +23,7 @@ docker compose up --build -d     # build and start
 
 **Retraining in Docker.** `POST /retrain` retrains the models from the bundled snapshot,
 or from an uploaded CSV with the snapshot columns (see [Retraining](#retraining-srcretrainpy)
-and [app/README.md](app/README.md#retraining)). It takes several minutes.
+and [app/README.md](app/README.md#retraining)). It takes about 15 minutes in the container on the thesis laptop.
 
 ```powershell
 curl.exe -X POST http://127.0.0.1:8000/retrain                           # bundled snapshot
