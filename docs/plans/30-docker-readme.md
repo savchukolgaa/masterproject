@@ -71,7 +71,7 @@ Make the app reproducible with one command and documented for a portfolio demo.
   `*.db`, `results/`, `data/`, `*.log`, `results/exports/` are excluded and
   `models/`, `src/`, `app/` are included; assert pins in `requirements-app.txt` match
   `models/metadata.json` versions. Check: `pytest tests/test_docker.py`.
-- [ ] 8. README: add "Run with Docker" near the top (`docker compose up --build`, URL,
+- [x] 8. README: add "Run with Docker" near the top (`docker compose up --build`, URL,
   `/docs`, stop/reset, volume note), "Retraining" pointer to the existing section and
   `POST /retrain`, and "Validity limits" summary from `docs/design.md` section 7
   (measured models only, one laptop, CPU mean as range only, GPU memory almost constant,

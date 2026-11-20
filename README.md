@@ -6,6 +6,58 @@ Master's thesis project.
 
 Collect CPU, memory, GPU, and timing metrics while an LLM-based AI agent runs locally, then use machine learning to analyze and predict how many resources the agent will use for a given task.
 
+## Quick start: the prediction app in Docker
+
+The web app predicts time, Ollama RAM, GPU memory and CPU load of a local LLM agent
+from its settings, with error bands, SHAP explanations, model comparison and
+recommendations (uk/en). It runs in one container with no external services: no Ollama,
+no database, only the committed models and the aggregated snapshot.
+
+```powershell
+docker compose up --build -d     # build and start
+```
+
+- Web page: http://127.0.0.1:8000/ (Ukrainian by default, `?lang=en` for English).
+- API docs: http://127.0.0.1:8000/docs. Health: http://127.0.0.1:8000/health.
+- `docker compose logs -f` shows the log; `docker compose down` stops the app.
+
+**Retraining in Docker.** `POST /retrain` retrains the models from the bundled snapshot,
+or from an uploaded CSV with the snapshot columns (see [Retraining](#retraining-srcretrainpy)
+and [app/README.md](app/README.md#retraining)). It takes several minutes.
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/retrain                           # bundled snapshot
+curl.exe -F "file=@my_snapshot.csv" http://127.0.0.1:8000/retrain         # your data
+```
+
+- The models live in the named volume `models`, so retrained models survive restarts.
+- `docker compose down -v` deletes the volume and goes back to the committed models.
+- Backups (`results/backups/`) and uploaded CSVs stay inside the container and are lost
+  when it is removed.
+
+**What is in the image.** `.dockerignore` is a whitelist: only `app/`, `src/`, `models/`,
+`data_snapshots/experiment_2_snapshot.csv` and `requirements-app.txt` are copied. No
+`*.db`, logs, exports or raw data (`tests/test_docker.py` checks this). The image
+installs `requirements-app.txt`, pinned to the library versions in
+`models/metadata.json`, with the CPU-only `xgboost-cpu` wheel (~800 MB image).
+
+### Validity limits
+
+The predictions are only as general as the measurements behind them
+(see `docs/design.md`, section 7):
+
+- **Measured models only:** lfm3:1.7b-q4_K_M, granite4.1:3b, granite4.1:8b. Leave-one-model-out
+  showed that predictions do not transfer to unseen model sizes, so other models are
+  rejected.
+- **One laptop:** i7-8565U, 16 GB RAM, GTX 1050 Max-Q (2 GB), Windows 11, Ollama 0.40.x.
+  Other hardware needs new measurements and `/retrain`.
+- **Inside the training ranges only:** values outside them are rejected (422). Unmeasured
+  values inside a range (e.g. `num_ctx` 4096) are interpolated and flagged.
+- **`num_ctx` 512 is excluded:** prompts were truncated at that size.
+- **CPU load is not predictable** before a run: `cpu_mean` is shown only as a range.
+- **GPU memory is almost constant** per model: its high R² carries little information.
+- Every prediction carries the cross-validated error band (± MAE) and R².
+
 ## Hardware
 
 | Component | Specification |
@@ -32,6 +84,8 @@ Collect CPU, memory, GPU, and timing metrics while an LLM-based AI agent runs lo
 src/             measurement and analysis scripts
 src/predictor/   prediction core (pure functions, no web code)
 app/             FastAPI app and static web page (uk/en)
+Dockerfile, compose.yaml, .dockerignore, requirements-app.txt
+                 container for the app (see Quick start)
 models/          trained models + metadata JSON
 data_snapshots/  aggregated snapshot CSV for training and the app
 tests/           pytest tests
