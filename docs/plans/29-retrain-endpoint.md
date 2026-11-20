@@ -97,7 +97,7 @@ Key decisions:
   - on success replace the cached `ModelStore` (call `load_store` again) so
     `/predict` and `/meta` use the new models;
   - add `python-multipart` to `requirements.txt` (needed for `UploadFile`).
-- [ ] 6. `tests/test_api_retrain.py` with `TestClient` (models dir and backup dir
+- [x] 6. `tests/test_api_retrain.py` with `TestClient` (models dir and backup dir
   overridden to `tmp_path`, fast grids): valid upload -> 200 + metrics and `/meta`
   shows the new snapshot; wrong schema -> 422 and `/meta` unchanged; route is listed
   in `/docs` (`/openapi.json`).
