@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.title">SLM Agent Resource Calculator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/css/style.css">
+<script src="/static/vendor/chart.umd.min.js" defer></script>
+<script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="logo">SLM</span><span data-i18n="app.title">SLM Agent Resource Calculator</span></div>
+    <nav aria-label="Sections">
+      <a href="#calculator" data-section="calculator" data-i18n="nav.calculator">Calculator</a>
+      <a href="#compare" data-section="compare" data-i18n="nav.compare">Compare</a>
+      <a href="#recommend" data-section="recommend" data-i18n="nav.recommend">Recommend</a>
+      <a href="#retrain" data-section="retrain" data-i18n="nav.retrain">Retrain</a>
+      <a href="#about" data-section="about" data-i18n="nav.about">About</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="uk">UK</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <!-- Calculator (#25). Other sections are placeholders filled by later issues:
+       add the markup inside the section and register a module in js/app.js. -->
+  <main>
+    <section id="calculator" class="page grid">
+      <div class="side">
+        <form id="calc-form" class="card form" novalidate>
+          <h2 data-i18n="calc.params">Run parameters</h2>
+          <label><span data-i18n="field.model">Model</span>
+            <select name="model" id="f-model"></select>
+            <span class="err" data-err="model"></span>
+          </label>
+          <label><span data-i18n="field.task_type">Task type</span>
+            <select name="task_type" id="f-task_type"></select>
+            <span class="err" data-err="task_type"></span>
+          </label>
+          <div class="two">
+            <label><span data-i18n="field.prompt_length">Prompt length</span>
+              <select name="prompt_length" id="f-prompt_length"></select>
+              <span class="err" data-err="prompt_length"></span>
+            </label>
+            <label><span data-i18n="field.num_ctx">Context (num_ctx)</span>
+              <select name="num_ctx" id="f-num_ctx"></select>
+              <span class="err" data-err="num_ctx"></span>
+            </label>
+          </div>
+          <div class="two">
+            <label><span data-i18n="field.concurrent_requests">Concurrent requests</span>
+              <select name="concurrent_requests" id="f-concurrent_requests"></select>
+              <span class="err" data-err="concurrent_requests"></span>
+            </label>
+            <label class="chk"><input type="checkbox" name="cold_start" id="f-cold_start">
+              <span data-i18n="field.cold_start">Cold start</span></label>
+          </div>
+          <span class="err" data-err="_general"></span>
+          <button type="submit" class="go" data-i18n="calc.submit">Calculate</button>
+          <p class="hint" id="calc-hint"></p>
+        </form>
+
+        <div class="card limits">
+          <h2 data-i18n="limits.title">Validity limits</h2>
+          <ul id="limits-list"></ul>
+        </div>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <p class="card empty" id="calc-empty" data-i18n="calc.empty">Choose parameters and press Calculate.</p>
+        <div id="calc-results" hidden>
+          <div class="kpis" id="kpis"></div>
+
+          <div class="card">
+            <h2 data-i18n="success.title">Expected success (strict)</h2>
+            <div class="bar" id="success-bar"><i></i></div>
+            <p class="sub" id="success-text"></p>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="chart.title">Predicted value and error band</h2>
+            <div class="bands" id="bands"></div>
+            <p class="sub" data-i18n="chart.note">Bar: value ± cross-validated MAE. Dot: predicted value.</p>
+          </div>
+
+          <div class="card notice" id="warnings-card" hidden>
+            <h2 data-i18n="warn.title">Warnings</h2>
+            <ul id="warnings"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare" class="page wrap" hidden>
+      <h1 data-i18n="compare.title">Models compared under identical conditions</h1>
+      <p class="card empty" data-i18n="placeholder.compare">This section will appear in a later stage.</p>
+    </section>
+
+    <section id="recommend" class="page wrap" hidden>
+      <h1 data-i18n="recommend.title">Which model fits your resources</h1>
+      <p class="card empty" data-i18n="placeholder.recommend">This section will appear in a later stage.</p>
+    </section>
+
+    <section id="retrain" class="page wrap" hidden>
+      <h1 data-i18n="retrain.title">Retraining</h1>
+      <p class="card empty" data-i18n="placeholder.retrain">This section will appear in a later stage.</p>
+    </section>
+
+    <section id="about" class="page wrap" hidden>
+      <h1 data-i18n="about.title">About</h1>
+      <p class="card empty" data-i18n="placeholder.about">This section will appear in a later stage.</p>
+    </section>
+  </main>
+
+  <footer data-i18n="footer.bench">Predictions are built on an i7-8565U, 16 GB RAM, GTX 1050 Max-Q test bench. Other hardware will give different numbers.</footer>
+</div>
+</body>
+</html>

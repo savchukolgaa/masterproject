@@ -1,6 +1,6 @@
 """FastAPI service over the predictor module. No model logic here (docs/design.md).
 
-Run: uvicorn app.main:app --reload   (then open http://127.0.0.1:8000/docs)
+Run: uvicorn app.main:app --reload   (page: http://127.0.0.1:8000/, API: /docs)
 """
 
 import os
@@ -8,7 +8,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 import retrain
 from app.schemas import (HealthResponse, MetaResponse, PredictRequest, PredictResponse,
@@ -16,6 +17,8 @@ from app.schemas import (HealthResponse, MetaResponse, PredictRequest, PredictRe
 from predictor import InvalidInput, ModelStore, load_store, predict
 from predictor.predict import UNITS
 from predictor.store import DEFAULT_MODELS_DIR
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -115,3 +118,12 @@ def retrain_endpoint(request: Request,
                              backup_dir=state.backup_dir, snapshot_dir=state.snapshot_dir)
     state.store = load_store(state.models_dir, snapshot=result.snapshot_path)
     return RetrainResponse(**result.to_dict())
+
+
+# Web page (static HTML + JS, uk/en). It only renders /meta and /predict.
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
