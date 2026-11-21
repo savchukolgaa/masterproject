@@ -1,0 +1,16 @@
+name: llm-resource-predictor
+
+services:
+  app:
+    build: .
+    image: llm-resource-predictor
+    ports:
+      - "8000:8000"
+    volumes:
+      # Retrained models survive restarts. An empty volume is filled from the image
+      # on first start; `docker compose down -v` resets to the committed models.
+      - models:/app/models
+    restart: unless-stopped
+
+volumes:
+  models:

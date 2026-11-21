@@ -1,0 +1,15 @@
+# Runtime dependencies of the web app (app/ + src/predictor + /retrain), used by the Dockerfile.
+# ML pins must match models/metadata.json "versions": the pickled models need them.
+# The full research environment (Ollama collection, analysis) is in requirements.txt.
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+# CPU-only wheel of the same xgboost version (no CUDA libraries, much smaller image)
+xgboost-cpu==3.2.0
+joblib==1.6.0
+# imported by src/train.py, which /retrain reaches through train_models.py
+matplotlib==3.10.9
+fastapi==0.162.5
+pydantic==2.14.2
+uvicorn==0.54.0
+python-multipart==0.0.32

@@ -1,0 +1,14 @@
+# Whitelist: the image gets only what the app needs.
+# Everything else (*.db, results/, logs, exports, data/, thesis/, venv/) stays out.
+*
+!requirements-app.txt
+!app/
+!src/
+!models/
+!data_snapshots/experiment_2_snapshot.csv
+
+**/__pycache__
+**/*.pyc
+**/*.db
+**/*.log
+models/.staging/
