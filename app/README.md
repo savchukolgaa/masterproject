@@ -11,6 +11,9 @@ FastAPI application and the static web page (HTML + JavaScript, uk/en).
 venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
+Or in Docker from the repository root: `docker compose up --build -d` (see the
+root [README](../README.md#quick-start-the-prediction-app-in-docker)).
+
 Open http://127.0.0.1:8000/ for the web page (uk/en) or http://127.0.0.1:8000/docs for the API. Models are loaded once at startup from `models/`
 (override with the `MODELS_DIR` environment variable); startup fails if they are missing.
 

@@ -41,6 +41,27 @@ curl.exe -F "file=@my_snapshot.csv" http://127.0.0.1:8000/retrain         # your
 installs `requirements-app.txt`, pinned to the library versions in
 `models/metadata.json`, with the CPU-only `xgboost-cpu` wheel (~800 MB image).
 
+### Screenshots
+
+Taken from the app running in Docker (`docker compose up`), Ukrainian UI.
+
+**Calculator:** prediction with error bands, strict success and SHAP explanations
+(English version: [calculator_en.png](docs/images/calculator_en.png)).
+
+![Calculator](docs/images/calculator.png)
+
+**Compare:** measured runs of the three models under the same conditions.
+
+![Compare](docs/images/compare.png)
+
+**Recommend:** models that fit RAM, time and strict-success limits.
+
+![Recommend](docs/images/recommend.png)
+
+**About:** architecture, layers, validity limits and risks.
+
+![About](docs/images/about.png)
+
 ### Validity limits
 
 The predictions are only as general as the measurements behind them

@@ -1,6 +1,6 @@
 # Plan: #30 Add Dockerfile, compose and README with screenshots
 
-Status: Implemented (except step 9: screenshots wait for #28)
+Status: Implemented
 Issue: #30
 Branch: feature/30-docker-readme
 
@@ -47,7 +47,7 @@ Make the app reproducible with one command and documented for a portfolio demo.
   sections (Docker, Limits) plus link lines. Screenshots are the last step, after #26
   and #28 are merged.
 - **New files:** `Dockerfile`, `.dockerignore`, `compose.yaml`, `requirements-app.txt`,
-  `tests/test_docker.py`, `docs/screenshots/*.png`. **Edited:** `README.md`.
+  `tests/test_docker.py`, `docs/images/*.png`. **Edited:** `README.md`.
 
 ## Steps
 - [x] 1. Add `requirements-app.txt` with pinned runtime packages. Check: the image
@@ -77,9 +77,9 @@ Make the app reproducible with one command and documented for a portfolio demo.
   (measured models only, one laptop, CPU mean as range only, GPU memory almost constant,
   `num_ctx` 512 excluded). Update "Project Structure" with the new files. Check:
   links resolve; no calendar dates.
-- [ ] 9. **Last, after #26 (PR #39, merged) and #28 are merged:** rebase on `origin/main`, take
+- [x] 9. **Last, after #26 (PR #39) and #28 (PR #40) are merged:** rebase on `origin/main`, take
   screenshots of Calculator (with SHAP), Compare, Recommend and About in uk and one in en,
-  from the Docker-run app. Save to `docs/screenshots/` (PNG, width ~1280, each < 300 KB),
+  from the Docker-run app. Save to `docs/images/` (PNG, width ~1280, each < 300 KB),
   embed in README. Update `app/README.md` with a one-line Docker pointer if still useful.
   Check: images render on the GitHub PR page.
 
