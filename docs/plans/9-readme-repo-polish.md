@@ -85,7 +85,7 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   add `src/archive/README.md` (one line per script: what it did, why archived). Re-check
   each remaining `src/*.py` is reachable from README/tests/.bat; archive any other zero-use
   script found. Check: `pytest` passes, `grep -r migrate_db` hits only the archive.
-- [ ] 3. Write `docs/data.md`: DB schema (`experiments`, `runs`, key columns grouped:
+- [x] 3. Write `docs/data.md`: DB schema (`experiments`, `runs`, key columns grouped:
   settings, timing, resources, background, quality), `valid` flag meaning, experiment
   names and their source scripts, export/snapshot files and what is git-ignored.
 - [ ] 4. README overview: add "Pipeline" section near the top (ordered stages with the
