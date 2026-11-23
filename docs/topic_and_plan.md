@@ -1,9 +1,10 @@
 # Topic and Plan
 
-## Working topic
+## Official title
 
-**Evaluating the functional efficiency of small language models for predicting hardware
-resource consumption (CPU, RAM, GPU) by a local LLM agent**
+**System for Predicting Hardware Resource Usage (CPU, RAM, GPU) by a Local SLM Agent Using Small Language Models**
+
+Ukrainian: «Система прогнозування використання апаратних ресурсів (CPU, RAM, GPU) засобами малих мовних моделей локальним SLM агентом»
 
 ## Supervisor's comments
 

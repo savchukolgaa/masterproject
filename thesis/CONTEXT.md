@@ -24,8 +24,9 @@ ordered by stages.
 
 ## 0. Topic, goal, object, subject, tasks, outline
 
-**Working topic:** *Evaluating the functional efficiency of small language models for
-predicting hardware resource consumption (CPU, RAM, GPU) by a local LLM agent.*
+**Official title:** *System for Predicting Hardware Resource Usage (CPU, RAM, GPU) by a Local SLM Agent Using Small Language Models.*
+
+**Official title (Ukrainian):** «Система прогнозування використання апаратних ресурсів (CPU, RAM, GPU) засобами малих мовних моделей локальним SLM агентом».
 
 **Supervisor's comments:**
 - Small language models (SLMs) up to 8B parameters are acceptable.

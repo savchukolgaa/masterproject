@@ -26,12 +26,9 @@
 
 ## 0. Тема, мета, об'єкт, предмет, задачі, структура
 
-**Робоча тема (англ.):** *Evaluating the functional efficiency of small language models
-for predicting hardware resource consumption (CPU, RAM, GPU) by a local LLM agent.*
+**Офіційна тема:** «Система прогнозування використання апаратних ресурсів (CPU, RAM, GPU) засобами малих мовних моделей локальним SLM агентом».
 
-**Робочий переклад:** «Оцінювання функціональної ефективності малих мовних моделей для
-прогнозування споживання апаратних ресурсів (CPU, RAM, GPU) локальним LLM-агентом».
-Остаточне українське формулювання — невідомо (потребує погодження).
+**Тема англійською:** *System for Predicting Hardware Resource Usage (CPU, RAM, GPU) by a Local SLM Agent Using Small Language Models.*
 
 **Коментарі керівниці:**
 - Малі мовні моделі (SLM) до 8B параметрів прийнятні.
