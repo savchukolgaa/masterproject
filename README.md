@@ -91,7 +91,10 @@ The predictions are only as general as the measurements behind them
 ## Tools
 
 - **Python 3.10.2**
-- **Ollama 0.40.13**: local LLM runtime
+- **Ollama**: local LLM runtime. It updates itself and its version was not logged per
+  run: 0.40.13 for experiment_1 and the model screening, 0.40.15 for the experiment_2
+  granite4.1:8b session, not recorded (Ollama auto-updates) for the granite4.1:3b and lfm3:1.7b sessions
+  (see [docs/design.md](docs/design.md#7-validity-limits-and-risks))
 - **granite4.1:3b**: the agent model, chosen for the thesis
   (see [docs/model_selection.md](docs/model_selection.md))
 - **llama3.2:3b**: the baseline model from the early steps

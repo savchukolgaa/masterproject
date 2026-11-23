@@ -59,7 +59,7 @@ resource consumption; Conclusions.
 
 | Software | Version |
 |---|---|
-| Ollama | **0.40.13** for experiment_1 and the model screening; **0.40.15** for experiment_2 (now 0.40.16, not used for any experiment) |
+| Ollama | **0.40.13** for experiment_1 and the model screening; **0.40.15** for the experiment_2 granite4.1:8b session; not recorded (Ollama auto-updates) for the granite4.1:3b and lfm3:1.7b sessions. Later versions seen: 0.40.16, current 0.40.17 |
 | Python | 3.10.2 |
 | ollama (Python library) | 0.6.3 |
 | psutil | 7.2.2 |
@@ -563,7 +563,8 @@ The values in brackets are the mean |SHAP| in target units.
 - **Context 512:** Ollama truncates long prompts, so results at 512 partly reflect a
   damaged prompt rather than the model.
 - **Drift in CPU within a session:** about −11 to −13 % from pass 1 to pass 6 in all
-  models; the cause is unknown. Task phrasings also differ between passes.
+  models; the cause is unknown. Task phrasings also differ between passes. An unlogged
+  Ollama update is a possible factor, not a confirmed cause.
 - **Short runs:** runs under about 1.5 s give too few CPU samples (cpu_mean = 0 in 8
   experiment_1 runs and 4 experiment_2 runs).
 - **System RAM drift:** system RAM rises during long sessions, so it is not used as a
@@ -572,7 +573,9 @@ The values in brackets are the mean |SHAP| in target units.
   of a group; CV is grouped to avoid leakage.
 - **Generalisation:** only 3 models and 3 sizes; prediction does not transfer to an
   unseen model size.
-- **Ollama versions:** 0.40.13 for experiment_1 and the screening, 0.40.15 for
-  experiment_2. phi4-mini's result partly reflects Ollama's tool-call parser.
+- **Ollama versions:** Ollama updates itself and the version was not logged per run.
+  0.40.13 for experiment_1 and the screening, 0.40.15 for the experiment_2
+  granite4.1:8b session, not recorded (Ollama auto-updates) for the granite4.1:3b and lfm3:1.7b
+  sessions. phi4-mini's result partly reflects Ollama's tool-call parser.
 - **Missing values:** 3 experiment_2 rows have no GPU memory value.
 - **Unrecorded:** the reason for reducing the final set from 5 to 3 models.

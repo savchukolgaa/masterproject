@@ -59,14 +59,14 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   `thesis/*.md` exists, so later edits stay consistent.
 
 ## Steps
-- [ ] 0a. Ollama audit, read-only. Find every Ollama version mention in `README.md`,
+- [x] 0a. Ollama audit, read-only. Find every Ollama version mention in `README.md`,
   `app/README.md`, `docs/` (incl. `docs/design.md`, `docs/lab_notebook.md`), `thesis/`,
   `models/metadata.json`, `src/db.py` columns. For experiment_1, screening,
   experiment_2 (each night/model) and the drift check, look for evidence in
   `docs/lab_notebook.md`, `git log -S "0.40."`, `results/logs/`, and the DB (read-only
   `SELECT`). Show the table `experiment | version | evidence (file or commit)`; ask the
   user about anything unclear. **Stop here until the user confirms.**
-- [ ] 0b. After confirmation: state the confirmed version per experiment in `README.md`,
+- [x] 0b. After confirmation: state the confirmed version per experiment in `README.md`,
   `docs/design.md`, `thesis/CONTEXT.md`, `thesis/CONTEXT_uk.md`, `thesis/ml_results_uk.md`
   (unknown -> "not recorded (Ollama auto-updates)"). Add a limitation to
   `docs/design.md`: Ollama updated itself between experiments (0.40.13, 0.40.15, 0.40.17
