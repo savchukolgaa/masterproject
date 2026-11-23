@@ -18,6 +18,10 @@ Documentation and housekeeping only; no changes to the ML code, models or app be
 **Do not touch `thesis/ch1.md` and `thesis/intro.md`** (thesis text, to be rewritten for
 new content; the user has uncommitted work there). `thesis/CONTEXT.md` is the place where
 numbers and Ollama versions must be consistent and may be edited.
+`thesis/CONTEXT_uk.md` and `thesis/ml_results_uk.md` may also be edited. In
+`ml_results_uk.md` numbers from another scenario (A, B, B+) are never overwritten; add a
+short note naming the scenario instead. Unknown Ollama version in Ukrainian files:
+"не зафіксовано (Ollama оновлюється автоматично)".
 
 - **README.md** already has Goal, Docker quick start, Hardware, Tools, Project Structure,
   Setup, Usage (per-script sections) and Data (`README.md:1-353`). Missing: a short
