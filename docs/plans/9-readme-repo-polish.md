@@ -81,7 +81,7 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
 - [x] 1. Pin `requirements.txt`: for each listed package take the version from
   `venv\Scripts\pip freeze`; check ML versions match `requirements-app.txt` and
   `models/metadata.json`. Check: `pip install -r requirements.txt` + `pip check` (pip 21 has no `--dry-run`).
-- [ ] 2. Archive unused scripts: `git mv src/migrate_db.py src/archive/migrate_db.py`,
+- [x] 2. Archive unused scripts: `git mv src/migrate_db.py src/archive/migrate_db.py`,
   add `src/archive/README.md` (one line per script: what it did, why archived). Re-check
   each remaining `src/*.py` is reachable from README/tests/.bat; archive any other zero-use
   script found. Check: `pytest` passes, `grep -r migrate_db` hits only the archive.
