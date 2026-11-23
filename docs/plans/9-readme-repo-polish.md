@@ -96,7 +96,7 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   key findings and a link to `results/figures/`.
 - [x] 6. Update Project Structure in README (`src/archive/`, `docs/plans/`,
   `docs/data.md`, `results/figures/`, root `.bat` files and what they start).
-- [ ] 7. Add `tests/test_repo.py`: every `results/figures/*.png` referenced in
+- [x] 7. Add `tests/test_repo.py`: every `results/figures/*.png` referenced in
   `thesis/*.md` exists; every relative link in `README.md` points to an existing file.
 - [ ] 8. Mark plan Status: Done.
 
