@@ -1,6 +1,6 @@
 # Plan: #9 README and repository polish
 
-Status: Planned
+Status: Implemented
 Issue: #9
 Branch: feature/9-readme-repo-polish
 
@@ -98,7 +98,7 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   `docs/data.md`, `results/figures/`, root `.bat` files and what they start).
 - [x] 7. Add `tests/test_repo.py`: every `results/figures/*.png` referenced in
   `thesis/*.md` exists; every relative link in `README.md` points to an existing file.
-- [ ] 8. Mark plan Status: Done.
+- [x] 8. Mark plan Status: Implemented.
 
 ## Verification
 - `pytest` (config in `pyproject.toml`) passes, including the new `tests/test_repo.py`.
