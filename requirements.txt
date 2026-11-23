@@ -1,14 +1,18 @@
-ollama
-psutil
-pandas
-openpyxl
-matplotlib
-scikit-learn
-xgboost
-shap
-joblib
-pytest
-fastapi
-uvicorn[standard]
-httpx
-python-multipart
+# Full research environment: Ollama collection, analysis, training, app and tests.
+# Versions are the ones the thesis results were produced with. ML pins must match
+# models/metadata.json "versions" and requirements-app.txt (the pickled models need them).
+ollama==0.6.3
+psutil==7.2.2
+numpy==2.2.6
+pandas==2.3.3
+openpyxl==3.1.5
+matplotlib==3.10.9
+scikit-learn==1.7.2
+xgboost==3.2.0
+shap==0.49.1
+joblib==1.6.0
+pytest==9.2.0
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+python-multipart==0.0.32

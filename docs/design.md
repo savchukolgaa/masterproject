@@ -78,7 +78,7 @@ Not in the repository: benchmark.db, logs, exports, thesis working files.
 Models (scenario B features: model name, model size in B params, task type, prompt length,
 num_ctx, concurrency, cold start):
 - total_time_s, ollama_ram_peak_mb, gpu_mem_peak_mb: best algorithm per target;
-- cpu_mean: shown only as a range with a warning (R2 about 0.18);
+- cpu_mean: shown only as a range with a warning (R2 about 0.16);
 - strict success: estimated from measured rates per model and task type.
 
 ## 6. Interfaces
@@ -96,7 +96,13 @@ Web page sections: Calculator, Comparison, Recommendation, Retraining, About
 
 ## 7. Validity limits and risks
 
-- Valid only for the measured models (1.7B, 3B, 8B), one laptop, Ollama 0.40.15.
+- Valid only for the measured models (1.7B, 3B, 8B) and one laptop.
+- Ollama version: Ollama updated itself between experiments and its version was not
+  logged per run. The documents mention 0.40.13, 0.40.15 and 0.40.16; the current
+  version is 0.40.17. Known: 0.40.13 for experiment_1 and the model screening, 0.40.15
+  for the experiment_2 granite4.1:8b session; not recorded (Ollama auto-updates) for the granite4.1:3b
+  and lfm3:1.7b sessions. An unlogged update is a possible factor in the CPU drift
+  within sessions (about -11 to -13 % from pass 1 to pass 6), not a confirmed cause.
 - Leave-one-model-out showed predictions do not transfer to unseen model sizes; the UI
   must say so and block extrapolation outside the training ranges.
 - CPU is not predictable before a run; num_ctx 512 is excluded (prompt truncation).
