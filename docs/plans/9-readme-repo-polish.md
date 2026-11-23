@@ -88,13 +88,13 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
 - [x] 3. Write `docs/data.md`: DB schema (`experiments`, `runs`, key columns grouped:
   settings, timing, resources, background, quality), `valid` flag meaning, experiment
   names and their source scripts, export/snapshot files and what is git-ignored.
-- [ ] 4. README overview: add "Pipeline" section near the top (ordered stages with the
+- [x] 4. README overview: add "Pipeline" section near the top (ordered stages with the
   one command per stage and its output), restructure Usage to follow it, link
   `docs/data.md`, `docs/design.md`, `docs/model_selection.md`, `app/README.md`.
-- [ ] 5. README results summary: short table of best model per target with MAE/R² taken
+- [x] 5. README results summary: short table of best model per target with MAE/R² taken
   from `models/metadata.json` / `docs/model_selection.md` (no new numbers), plus 2-3
   key findings and a link to `results/figures/`.
-- [ ] 6. Update Project Structure in README (`src/archive/`, `docs/plans/`,
+- [x] 6. Update Project Structure in README (`src/archive/`, `docs/plans/`,
   `docs/data.md`, `results/figures/`, root `.bat` files and what they start).
 - [ ] 7. Add `tests/test_repo.py`: every `results/figures/*.png` referenced in
   `thesis/*.md` exists; every relative link in `README.md` points to an existing file.

@@ -6,6 +6,53 @@ Master's thesis project.
 
 Collect CPU, memory, GPU, and timing metrics while an LLM-based AI agent runs locally, then use machine learning to analyze and predict how many resources the agent will use for a given task.
 
+## Pipeline
+
+Each stage reads the output of the one before. Collection needs Ollama and takes hours;
+everything from the snapshot on runs without Ollama or the database.
+
+| # | Stage | Command | Output |
+|---|---|---|---|
+| 1 | Model choice | `src/model_select.py`, `src/compare.py` | experiments `model_select*`, `model_screening`; [docs/model_selection.md](docs/model_selection.md) |
+| 2 | Collection: experiment_1 | `src/collect.py --experiment experiment_1` | `results/benchmark.db` (810 runs, granite4.1:3b) |
+| 3 | Collection: experiment_2 | `start_exp2_<model>.bat` (runs `src/collect2.py`) | `results/benchmark.db` (3 × 1134 requests) |
+| 4 | Export | `src/export.py --analysis-experiment experiment_<n>` | `results/exports/experiment_<n>_analysis.csv` |
+| 5 | Analysis: experiment_1 | `src/analyze.py`, `src/train.py` | figures 1-7, `results/exports/model_metrics.csv` |
+| 6 | Analysis: experiment_2 | `src/analyze2.py`, `src/drift_check.py`, `src/train2.py`, `src/shap_exp2.py` | figures 8-15, `results/exports/model_metrics_exp2.csv` |
+| 7 | Snapshot | `src/build_snapshot.py` | `data_snapshots/experiment_2_snapshot.csv` (tracked) |
+| 8 | Models | `src/train_models.py` | `models/*.joblib`, `models/metadata.json` (tracked) |
+| 9 | App | `docker compose up` or `uvicorn app.main:app` | web page and API (see below) |
+
+Database tables and experiment names: [docs/data.md](docs/data.md). Design and limits:
+[docs/design.md](docs/design.md). Stage-by-stage log: [docs/lab_notebook.md](docs/lab_notebook.md).
+
+## Results
+
+Models shipped in the app (from `models/metadata.json`): experiment_2 snapshot without
+`num_ctx` 512, 2268 rows in 972 groups, nested CV grouped by `group_key` (5 outer, 3 inner
+folds). The best algorithm per target is XGBoost.
+
+| Target | R² | MAE | Shown as |
+|---|---|---|---|
+| `total_time_s` | 0.88 ± 0.01 | 6.78 s | value ± MAE |
+| `ollama_ram_peak_mb` | 0.99 ± 0.00 | 135.4 MB | value ± MAE |
+| `gpu_mem_peak_mb` | 0.98 ± 0.00 | 1.01 MB | value ± MAE |
+| `cpu_mean` | 0.16 ± 0.06 | 3.67 % | range only |
+
+- **Time and Ollama RAM are predictable before a run** from the model, task type,
+  context size, concurrency and prompt length. By SHAP (scenario B), the model drives
+  RAM; task type, model and concurrency drive time.
+- **CPU load is not predictable before a run.** Within a session it drifts by about
+  -11 to -13 % from the first to the last pass; in the study evaluation (all rows) adding
+  the pass number raises R² from 0.18 to 0.51 (scenario B+), so a large part of its
+  variance comes from the session, not from the task.
+- **Predictions do not transfer to an unseen model size** (leave-one-model-out), so the
+  app accepts only the three measured models.
+
+Study metrics for all scenarios (A, B, B+, with `num_ctx` 512) are in
+[thesis/ml_results_uk.md](thesis/ml_results_uk.md); figures are in
+[results/figures/](results/figures/).
+
 ## Quick start: the prediction app in Docker
 
 The web app predicts time, Ollama RAM, GPU memory and CPU load of a local LLM agent
@@ -105,7 +152,8 @@ The predictions are only as general as the measurements behind them
 ## Project Structure
 
 ```
-src/             measurement and analysis scripts
+src/             measurement and analysis scripts (see Pipeline)
+src/archive/     scripts no longer used (one-off migration)
 src/predictor/   prediction core (pure functions, no web code)
 app/             FastAPI app and static web page (uk/en)
 Dockerfile, compose.yaml, .dockerignore, requirements-app.txt
@@ -114,8 +162,11 @@ models/          trained models + metadata JSON
 data_snapshots/  aggregated snapshot CSV for training and the app
 tests/           pytest tests
 data/            collected raw data (not tracked by git)
-results/         experiment results
-docs/            documentation
+results/         benchmark.db, logs/ and exports/ (not tracked); figures/ (tracked)
+docs/            design, data schema, model selection, lab notebook
+docs/plans/      implementation plan per GitHub issue
+thesis/          thesis text and context notes (Ukrainian)
+start_exp2_*.bat start one experiment_2 model session; status_exp2.bat shows progress
 ```
 
 ## Setup
@@ -128,6 +179,10 @@ pip install -r requirements.txt
 
 ## Usage
 
+Commands per pipeline stage. Never start a collection while another one runs.
+
+### Early steps and experiment_1 (stages 1-2, 4-5)
+
 ```powershell
 python src/benchmark_test.py --experiment NAME   # single-prompt benchmark
 python src/run_agent_tasks.py --experiment NAME [--model MODEL] [--prompt default|strong]
@@ -137,6 +192,9 @@ python src/model_select.py --model MODEL [--think-off] --experiment NAME  # sele
 python src/model_select.py --report --experiment NAME
 python src/export.py                             # runs -> results/runs.csv + summary
 python src/collect.py --experiment experiment_1 [--hours 8] [--limit N]  # data collection
+python src/export.py --analysis-experiment experiment_1  # -> results/exports/experiment_1_analysis.csv
+python src/analyze.py                            # data checks, descriptive stats, figures 1-4
+python src/train.py                              # scenarios A/B, figures 5-7, model_metrics.csv
 ```
 
 `collect.py` runs granite4.1:3b over a grid of 810 combinations:
@@ -189,7 +247,7 @@ Stop safely. The current run finishes and is saved first, which can take up to a
 powershell -ExecutionPolicy Bypass -File src\stop_collection.ps1 -Experiment experiment_1
 ```
 
-### experiment_2 (`collect2.py`)
+### experiment_2 (`collect2.py`, stages 3-4, 6)
 
 **Factors:**
 - **Model:** lfm3:1.7b-q4_K_M (thinking off), granite4.1:3b, granite4.1:8b, chosen by
@@ -260,7 +318,7 @@ venv\Scripts\python.exe src\train2.py                       # ML: grouped CV, sc
 venv\Scripts\python.exe src\shap_exp2.py                    # SHAP for the best tree model per target
 ```
 
-### Prediction models (snapshot -> models)
+### Prediction models (snapshot -> models, stages 7-8)
 
 ```powershell
 venv\Scripts\python.exe src\build_snapshot.py   # experiment_2_analysis.csv -> data_snapshots/experiment_2_snapshot.csv
@@ -363,3 +421,4 @@ Results are stored in SQLite (`results/benchmark.db`, not tracked by git):
   system/Ollama/GPU resource usage, background load before the run, `valid`)
 
 Runs recorded before the background-load check are in experiment `pilot` with `valid = 0`.
+Full column list, experiment names and derived files: [docs/data.md](docs/data.md).
