@@ -78,9 +78,9 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   `models/metadata.json`. Replace conflicting numbers (e.g. CPU R² 0.18 -> 0.16) with the
   metadata values, same rounding as the surrounding text. Numbers from other evaluations
   stay, with a note on their source. Check: `pytest` (About/web tests may assert texts).
-- [ ] 1. Pin `requirements.txt`: for each listed package take the version from
+- [x] 1. Pin `requirements.txt`: for each listed package take the version from
   `venv\Scripts\pip freeze`; check ML versions match `requirements-app.txt` and
-  `models/metadata.json`. Check: `pip install -r requirements.txt --dry-run` resolves.
+  `models/metadata.json`. Check: `pip install -r requirements.txt` + `pip check` (pip 21 has no `--dry-run`).
 - [ ] 2. Archive unused scripts: `git mv src/migrate_db.py src/archive/migrate_db.py`,
   add `src/archive/README.md` (one line per script: what it did, why archived). Re-check
   each remaining `src/*.py` is reachable from README/tests/.bat; archive any other zero-use
