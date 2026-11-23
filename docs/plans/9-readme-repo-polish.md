@@ -32,11 +32,44 @@ Documentation and housekeeping only; no changes to the ML code, models or app be
   (column, type, meaning), and experiment names (`pilot`, `experiment_1`,
   `experiment_2_*` per model, cold-start series) with which script writes each and which
   export/snapshot files come from them. Link from README "Data".
+- **Ollama version audit (A).** Ollama auto-updates; the version was never logged per
+  run. Current local version 0.40.17. Docs disagree: `README.md:94` says 0.40.13,
+  `docs/design.md:99` says 0.40.15, `thesis/CONTEXT.md:62` says 0.40.13 for experiment_1
+  and screening and 0.40.15 for experiment_2 (and "now 0.40.16"). Read-only audit of
+  docs, git history, logs and the DB; record a version per experiment only with evidence,
+  otherwise "not recorded (Ollama auto-updates)". The table is shown to the user and
+  confirmed **before any file edit** in this issue. No data collection; `models/` and
+  `data_snapshots/` are not changed.
+- **Single source for metrics (B).** `models/metadata.json` (`targets.<t>.cv`) is the
+  source for the deployed models' numbers. Known conflict: CPU R² "about 0.18"
+  (`docs/design.md:81`, `docs/plans/28-about-page.md:54`) vs 0.16 ± 0.06
+  (`docs/lab_notebook.md:177`, metadata). Numbers from a different evaluation (e.g.
+  experiment_2 scenario B in `thesis/ml_results_uk.md`, `thesis/CONTEXT.md:462`) are not
+  overwritten; they get a note saying which evaluation they come from.
 - **Figures.** The figure list is `thesis/CONTEXT.md:525-548` (20 files); all 20 exist in
   `results/figures/` and are tracked. Add a test that every `results/figures/*.png` named in
   `thesis/*.md` exists, so later edits stay consistent.
 
 ## Steps
+- [ ] 0a. Ollama audit, read-only. Find every Ollama version mention in `README.md`,
+  `app/README.md`, `docs/` (incl. `docs/design.md`, `docs/lab_notebook.md`), `thesis/`,
+  `models/metadata.json`, `src/db.py` columns. For experiment_1, screening,
+  experiment_2 (each night/model) and the drift check, look for evidence in
+  `docs/lab_notebook.md`, `git log -S "0.40."`, `results/logs/`, and the DB (read-only
+  `SELECT`). Show the table `experiment | version | evidence (file or commit)`; ask the
+  user about anything unclear. **Stop here until the user confirms.**
+- [ ] 0b. After confirmation: state the confirmed version per experiment in `README.md`,
+  `docs/design.md`, `thesis/CONTEXT.md`, `thesis/CONTEXT_uk.md`, `thesis/ml_results_uk.md`
+  (unknown -> "not recorded (Ollama auto-updates)"). Add a limitation to
+  `docs/design.md`: Ollama updated itself between experiments (0.40.13, 0.40.15, 0.40.17
+  seen in the docs) and the version was not logged per run; name it as a possible factor
+  in the CPU drift (-11..13 %), not a confirmed cause. Check: `grep -rn "0\.40\."` shows
+  no contradictions.
+- [ ] 0c. Metrics consistency: list every R²/MAE/RMSE stated for the deployed models in
+  `README.md`, `app/` (pages, About text, warnings), `docs/`, `thesis/`; compare with
+  `models/metadata.json`. Replace conflicting numbers (e.g. CPU R² 0.18 -> 0.16) with the
+  metadata values, same rounding as the surrounding text. Numbers from other evaluations
+  stay, with a note on their source. Check: `pytest` (About/web tests may assert texts).
 - [ ] 1. Pin `requirements.txt`: for each listed package take the version from
   `venv\Scripts\pip freeze`; check ML versions match `requirements-app.txt` and
   `models/metadata.json`. Check: `pip install -r requirements.txt --dry-run` resolves.
@@ -71,4 +104,9 @@ Documentation and housekeeping only; no changes to the ML code, models or app be
   `requirements-app.txt`.
 - Should the root `start_exp2_*.bat` / `status_exp2.bat` move to `scripts/`? - Keep in
   place (referenced by README and run habits); only document them.
+- Ollama version per experiment where evidence is missing? - Ask the user at step 0a;
+  never guess.
+- Edit `thesis/*.md` while the user has uncommitted work there? - Ask before step 0b
+  touches `thesis/`; if the work is still uncommitted, leave `thesis/` for a separate
+  commit by the user.
 - Results summary language? - English in README; Ukrainian stays in `thesis/`.
