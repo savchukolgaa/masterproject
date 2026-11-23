@@ -78,7 +78,7 @@ Not in the repository: benchmark.db, logs, exports, thesis working files.
 Models (scenario B features: model name, model size in B params, task type, prompt length,
 num_ctx, concurrency, cold start):
 - total_time_s, ollama_ram_peak_mb, gpu_mem_peak_mb: best algorithm per target;
-- cpu_mean: shown only as a range with a warning (R2 about 0.18);
+- cpu_mean: shown only as a range with a warning (R2 about 0.16);
 - strict success: estimated from measured rates per model and task type.
 
 ## 6. Interfaces

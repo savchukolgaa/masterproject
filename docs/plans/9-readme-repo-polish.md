@@ -73,7 +73,7 @@ short note naming the scenario instead. Unknown Ollama version in Ukrainian file
   seen in the docs) and the version was not logged per run; name it as a possible factor
   in the CPU drift (-11..13 %), not a confirmed cause. Check: `grep -rn "0\.40\."` shows
   no contradictions.
-- [ ] 0c. Metrics consistency: list every R²/MAE/RMSE stated for the deployed models in
+- [x] 0c. Metrics consistency: list every R²/MAE/RMSE stated for the deployed models in
   `README.md`, `app/` (pages, About text, warnings), `docs/`, `thesis/`; compare with
   `models/metadata.json`. Replace conflicting numbers (e.g. CPU R² 0.18 -> 0.16) with the
   metadata values, same rounding as the surrounding text. Numbers from other evaluations

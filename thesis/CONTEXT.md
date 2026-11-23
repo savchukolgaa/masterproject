@@ -423,6 +423,10 @@ Units: time in s, CPU in %.
 ### 8.2 experiment_2 (`src/train2.py`, `results/exports/model_metrics_exp2.csv`)
 
 - **Data:** 3402 rows (gpu_mem_peak_mb: 3399).
+- **Note on the source:** the tables in this section are scenarios B and B+ on all 3402
+  rows, including num_ctx 512. The models shipped in the app are trained without
+  num_ctx 512 (2268 rows, 972 groups); their R2 and MAE are in `models/metadata.json`
+  (e.g. cpu_mean R² 0.16 ± 0.06).
 - **Validation:** 5-fold CV **grouped by `group_key`**, with grid search on 3 grouped
   inner folds. Requests of one group share their resource measurements, so a group is
   never split between train and test.
