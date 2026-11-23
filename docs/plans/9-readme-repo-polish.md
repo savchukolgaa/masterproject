@@ -15,6 +15,10 @@ Make the repository easy to understand and reproduce:
 ## Approach
 Documentation and housekeeping only; no changes to the ML code, models or app behaviour.
 
+**Do not touch `thesis/ch1.md` and `thesis/intro.md`** (thesis text, to be rewritten for
+new content; the user has uncommitted work there). `thesis/CONTEXT.md` is the place where
+numbers and Ollama versions must be consistent and may be edited.
+
 - **README.md** already has Goal, Docker quick start, Hardware, Tools, Project Structure,
   Setup, Usage (per-script sections) and Data (`README.md:1-353`). Missing: a short
   pipeline overview (collect -> export -> snapshot -> train -> app) and a results summary.
@@ -106,7 +110,4 @@ Documentation and housekeeping only; no changes to the ML code, models or app be
   place (referenced by README and run habits); only document them.
 - Ollama version per experiment where evidence is missing? - Ask the user at step 0a;
   never guess.
-- Edit `thesis/*.md` while the user has uncommitted work there? - Ask before step 0b
-  touches `thesis/`; if the work is still uncommitted, leave `thesis/` for a separate
-  commit by the user.
 - Results summary language? - English in README; Ukrainian stays in `thesis/`.
