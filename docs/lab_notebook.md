@@ -85,6 +85,7 @@ were done.
 - New working topic: *Evaluating the functional efficiency of small language models for
   predicting hardware resource consumption (CPU, RAM, GPU) by a local LLM agent*
   (see `docs/topic_and_plan.md`).
+- Final official title: *System for Predicting Hardware Resource Usage (CPU, RAM, GPU) by a Local SLM Agent Using Small Language Models* («Система прогнозування використання апаратних ресурсів (CPU, RAM, GPU) засобами малих мовних моделей локальним SLM агентом»).
 - Supervisor: SLMs up to 8B are acceptable, models under 1B are not mandatory, and the
   student chooses the resources.
 - **Decision:** before experiment_2, run a model screening to choose a representative set

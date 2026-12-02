@@ -1,4 +1,4 @@
-# Analysis and Prediction of Computational Resource Usage by an AI Agent Using Machine Learning Methods
+# System for Predicting Hardware Resource Usage (CPU, RAM, GPU) by a Local SLM Agent Using Small Language Models
 
 Master's thesis project.
 
