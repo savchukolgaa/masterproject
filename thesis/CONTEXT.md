@@ -334,8 +334,10 @@ From the models that pass, keep a spread of sizes and vendors, at most 5 models.
   which Ollama 0.40.13 does not parse); its 33 % comes only from type a; it has the lowest
   score.
 - **Final set for experiment_2:** **lfm3:1.7b, granite4.1:3b, granite4.1:8b**, reduced
-  from a proposed 5 by the author's decision. Reason for 3 instead of 5: unknown (not
-  recorded).
+  from a proposed 5 by the author's decision. The set keeps the 1.7B–8B size range (the
+  smallest and the largest allowed size), the granite4.1:3b vs granite4.1:8b same-family
+  comparison, two vendors (Liquid AI, IBM) and a spread of tool-use quality (63 / 83 / 93 %
+  strict) (`docs/lab_notebook.md` stage 8, `docs/model_selection.md`).
 - **Screening limitation:** raw background CPU before the runs averaged 57–81 % per
   model, so all screening runs are `valid = 0`. Their times and RAM values are indicative
   only. One run per task at temperature 0.
@@ -807,7 +809,12 @@ Invalid input returns HTTP 422 with a message per field.
 - Sections: Calculator, Comparison, Recommendation, Retraining, About.
 - Language switch uk/en in the header; dictionaries `app/static/i18n/uk.json`, `en.json`.
 - Calculator shows each value with its error band, R² and MAE, the SHAP chart, the
-  strict-success estimate and warnings; inputs outside the training ranges are blocked.
+  strict-success estimate and warnings. The form offers only values inside the training
+  ranges: the measured values plus, for `num_ctx`, unmeasured powers of two between them
+  (e.g. 4096), labelled as interpolated; `num_ctx` 512 is never offered
+  (`app/static/js/calculator.js`). The API rejects out-of-range input with 422 and accepts
+  unmeasured in-range values with an `interpolated` warning
+  (`src/predictor/validation.py`).
 - The page calls the API only; it has no model logic.
 
 ## 3.3 Retraining and Docker
@@ -837,10 +844,11 @@ Invalid input returns HTTP 422 with a message per field.
 **Figures:** none (optionally `13_exp2_predicted_vs_actual_B.png` as a reminder of the
 research fit, labelled as research models).
 
-**Testing:** pytest + FastAPI TestClient, 14 test files in `tests/` (predictor, explain,
-compare, API, retrain, web, about, docker, layout, repo, training): **146 passed,
-1 warning** (fresh run of `venv/Scripts/python -m pytest -q` from the repository root, on
-`main` at commit f92881d). Cover normal and out-of-range inputs, 422 errors, SHAP additivity,
+**Testing:** pytest + FastAPI TestClient, 15 test files in `tests/` (predictor, explain,
+compare, API, retrain, web, about, docker, layout, repo, training, baseline and coverage):
+**150 passed, 1 warning** (fresh run of `venv/Scripts/python -m pytest -q` from the
+repository root: `main` at commit f92881d gave 146; +4 tests in
+`tests/test_baseline_coverage.py` from issue #43, not merged yet). Cover normal and out-of-range inputs, 422 errors, SHAP additivity,
 valid and invalid uploads, backup restore.
 
 **App model metrics (`models/metadata.json`, nested grouped CV, 2268 rows without
@@ -856,6 +864,18 @@ num_ctx 512):**
 Compared with the research models (§2.4.2): removing num_ctx 512 raises total_time_s R²
 from 0.80 to 0.88 and lowers MAE from 8.55 to 6.78 s.
 
+**Baseline and band coverage (`src/baseline_coverage.py`, `results/exports/baseline_coverage.csv`, issue #43).**
+Same 2268 rows and nested grouped CV; the XGBoost metrics match `models/metadata.json`.
+Baseline = training-fold mean per (model, task_type). Coverage = share of out-of-fold actual
+values inside prediction ± CV MAE (lower bound ≥ 0), as in `src/predictor/predict.py`.
+
+| Target | Baseline MAE | Baseline R² | XGBoost MAE | XGBoost R² | MAE reduction | Coverage ± MAE | 80 % half-width | 90 % half-width |
+|---|---|---|---|---|---|---|---|---|
+| total_time_s | 12.35 ± 0.47 s | 0.65 ± 0.05 | 6.78 s | 0.88 | 45 % | 65.4 % | 10.8 s | 16.7 s |
+| ollama_ram_peak_mb | 266.2 ± 17.9 MB | 0.97 ± 0.00 | 135.4 MB | 0.99 | 49 % | 65.2 % | 213.8 MB | 319.0 MB |
+| gpu_mem_peak_mb | 9.81 ± 0.54 MB | 0.52 ± 0.05 | 1.01 MB | 0.98 | 90 % | 71.7 % | 1.67 MB | 2.66 MB |
+| cpu_mean | 3.83 ± 0.25 % | 0.02 ± 0.02 | 3.67 % | 0.16 | 4 % | 65.1 % | 5.50 % | 8.04 % |
+
 **Validity range (training ranges in `models/metadata.json`):**
 - models: lfm3:1.7b-q4_K_M, granite4.1:3b, granite4.1:8b (model_size_b 1.7 / 3 / 8);
 - num_ctx: 2048, 8192; concurrent_requests 1–4; cold_start 0/1; all task types and prompt
@@ -864,7 +884,8 @@ from 0.80 to 0.88 and lowers MAE from 8.55 to 6.78 s.
 
 **Validity limits shown in the UI and to state in the text:**
 - Predictions do not transfer to unseen model sizes (LOMO, §2.4.2); extrapolation outside
-  the training ranges is blocked.
+  the training ranges is blocked (422); unmeasured values inside a range (e.g. `num_ctx`
+  4096) are accepted with an `interpolated` warning.
 - CPU is not predictable before a run (R² 0.16 app / 0.18 research); shown only as a range.
 - GPU memory is almost constant (617–669 MB); its high R² carries little information.
 - num_ctx 512 is excluded (prompt truncation).
@@ -883,7 +904,6 @@ from 0.80 to 0.88 and lowers MAE from 8.55 to 6.78 s.
 - Ollama version not logged per run; phi4-mini's result partly reflects Ollama's tool-call
   parser.
 - 3 experiment_2 rows have no GPU memory value.
-- Unrecorded: the reason for reducing the final set from 5 to 3 models.
 
 ---
 
