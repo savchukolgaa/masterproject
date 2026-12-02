@@ -844,11 +844,10 @@ Invalid input returns HTTP 422 with a message per field.
 **Figures:** none (optionally `13_exp2_predicted_vs_actual_B.png` as a reminder of the
 research fit, labelled as research models).
 
-**Testing:** pytest + FastAPI TestClient, 15 test files in `tests/` (predictor, explain,
+**Testing:** pytest + FastAPI TestClient, 14 test files in `tests/` (predictor, explain,
 compare, API, retrain, web, about, docker, layout, repo, training, baseline and coverage):
 **150 passed, 1 warning** (fresh run of `venv/Scripts/python -m pytest -q` from the
-repository root: `main` at commit f92881d gave 146; +4 tests in
-`tests/test_baseline_coverage.py` from issue #43, not merged yet). Cover normal and out-of-range inputs, 422 errors, SHAP additivity,
+repository root, on `main` at commit d6e5608 after merging #43). Cover normal and out-of-range inputs, 422 errors, SHAP additivity,
 valid and invalid uploads, backup restore.
 
 **App model metrics (`models/metadata.json`, nested grouped CV, 2268 rows without

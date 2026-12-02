@@ -868,11 +868,10 @@ print(r.groupby('model').total_time_s.median().round(1))
 **Рисунки:** немає (за бажання — `13_exp2_predicted_vs_actual_B.png` як нагадування про
 якість дослідницьких моделей, з підписом, що це дослідницькі моделі).
 
-**Тестування:** pytest + FastAPI TestClient, 15 файлів тестів у `tests/` (predictor,
+**Тестування:** pytest + FastAPI TestClient, 14 файлів тестів у `tests/` (predictor,
 explain, compare, API, retrain, web, about, docker, layout, repo, навчання, базова модель і
 покриття): **150 пройдено, 1 попередження** (новий запуск `venv/Scripts/python -m pytest -q`
-з кореня репозиторію: `main` на коміті f92881d дав 146; +4 тести
-`tests/test_baseline_coverage.py` з issue #43, ще не злиті). Покривають нормальний ввід і ввід поза
+з кореня репозиторію, `main` на коміті d6e5608 після злиття #43). Покривають нормальний ввід і ввід поза
 діапазоном, помилки 422, адитивність SHAP, коректні й некоректні завантаження,
 відновлення з резервної копії.
 
